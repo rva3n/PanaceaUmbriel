@@ -6,13 +6,15 @@ installed and its config tree is not used.
 
 ## What was added
 - `panacea/Compositor.qml`: `isUmbriel`, state from `umbriel windows/workspaces/outputs --json`,
-  events from `umbriel subscribe windows,workspaces,outputs,submap`, actions via `umbriel msg`.
+  events from `umbriel subscribe windows,workspaces,outputs,submap,keyboard_layout`, actions via `umbriel msg`.
 - Direct `Hyprland.*` leaks removed from `shell.qml`, `OverviewView.qml`, `Mascot.qml`.
 - Hyprland-only writers (monitors, input, keybinds, opacity/vibrance) gated on
   `Compositor.isHyprland`; under Umbriel the pages are read-only or hidden.
 - Wallpapers via `awww` + `~/.config/panacea/wallpaper`; live wallpaper via
   `mpvpaper` if installed (never hyprpaper).
 - Night light via `wlsunset`; focus/close/restart helpers have Umbriel branches.
+- `panacea/scripts/shot-full.sh` (full screenshot) and the keyboard-layout
+  indicator follows `keyboard_layout` events.
 - `panacea/scripts/update.sh` refuses `apply` under Umbriel unless
   `PANACEA_UMBRIEL_UPDATE=1`; use this fork instead.
 
