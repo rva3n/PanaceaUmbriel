@@ -714,7 +714,7 @@ Singleton {
     // ------------------------------------------------------- поток событий
     Process {
         id: pUmbrielEvents
-        command: ["umbriel", "subscribe", "windows,workspaces,outputs,submap"]
+        command: ["umbriel", "subscribe", "windows,workspaces,outputs,submap,keyboard_layout"]
         running: comp.isUmbriel
         stdout: SplitParser {
             onRead: line => comp._onUmbrielEvent(line)
@@ -763,6 +763,15 @@ Singleton {
             comp._umbrielOutputs = ev.data;
             comp._umbrielSyncFocus();
             comp._umbrielRev++;
+        } else if (ev.event === "keyboard_layout") {
+            var kbData = ev.data || {};
+            var kbNames = kbData.names || [];
+            var kbIdx = Number(kbData.current_index) || 0;
+            if (kbIdx < 0 || kbIdx >= kbNames.length) kbIdx = 0;
+            if (kbNames.length) {
+                comp._umbrielKbName = String(kbNames[kbIdx]);
+                comp.keyboardLayoutName = comp._umbrielKbName;
+            }
         }
         // submap и прочие события оболочке не нужны
     }
