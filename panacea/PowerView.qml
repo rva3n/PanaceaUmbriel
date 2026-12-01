@@ -42,9 +42,9 @@ Item {
         // и снимается. Требовать на неё второе нажатие значило делать вид,
         // что кнопка не работает: первое-то не делает ничего.
         { id: "logout", instant: true, icon: String.fromCodePoint(0xF0343), label: view.sys.tr("Выйти"),
-          cmd: "if [ -n \"$NIRI_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"niri\" ]; then "
-             + "niri msg action quit --skip-confirmation; "
-             + "else out=$(hyprctl dispatch 'hl.dsp.exit()' 2>&1); case \"$out\" in ok*) ;; *) hyprctl dispatch exit ;; esac; fi",
+          // Пустая команда: выход делает Compositor.exit(), чтобы не звать
+          // hyprctl/niri/umbriel напрямую из меню.
+          cmd: "",
           accent: view.sys.colWarn },  // md-logout
         { id: "reboot", icon: String.fromCodePoint(0xF0709), label: view.sys.tr("Перезагрузка"),
           cmd: "systemctl reboot -i || systemctl reboot || loginctl reboot",
@@ -70,6 +70,13 @@ Item {
         // ней и её Process — до того, как команда успеет отделиться. Быстрым
         // хватало мгновения, а блокировке нет: её скрипт сперва готовит фон
         // из обоев. Со стороны это выглядело как неработающая кнопка.
+        if (actions[i].id === "logout") {
+            // Выход из сеанса — через общую точку компоновщика, а не сырой
+            // командой: она сама выбирает hyprctl/niri/umbriel.
+            view.sys.collapse();
+            Compositor.exit();
+            return;
+        }
         view.sys.runDetached(actions[i].cmd);
         view.sys.collapse();
     }

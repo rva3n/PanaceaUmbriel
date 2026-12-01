@@ -129,8 +129,19 @@ ColumnLayout {
         font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
     }
 
+    Text {
+        Layout.fillWidth: true
+        visible: Compositor.isUmbriel
+        text: page.sys.tr("Указатель и раскладки под Umbriel задаются в его собственном "
+                          + "конфиге. Оболочка их не меняет и не пишет в него.")
+        color: page.sys.colMuted
+        wrapMode: Text.WordWrap
+        font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
+    }
+
     SetCard {
         sys: page.sys
+        visible: !Compositor.isUmbriel
 
         SetLabel { sys: page.sys; text: page.sys.tr("Указатель") }
 
@@ -165,6 +176,7 @@ ColumnLayout {
 
     SetCard {
         sys: page.sys
+        visible: !Compositor.isUmbriel
 
         SetLabel { sys: page.sys; text: page.sys.tr("Сброс") }
 

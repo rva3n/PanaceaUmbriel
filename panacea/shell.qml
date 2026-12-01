@@ -499,6 +499,7 @@ PanelWindow {
     }
 
     function monApply(n, o) {
+        if (!Compositor.isHyprland) return;
         pMon.args = root.monCmd(n, o);
         pMon.running = false;
         pMon.running = true;
@@ -518,6 +519,7 @@ PanelWindow {
         id: genMonTimer
         interval: 400
         onTriggered: {
+            if (!Compositor.isHyprland) return;
             pGenMon.command = ["sh", "-c",
                 Quickshell.env("HOME") + "/.config/panacea/scripts/genmonitors.sh"];
             pGenMon.running = false;
@@ -528,6 +530,7 @@ PanelWindow {
     // Накатить запомненное заново: на старте оболочки и после каждой
     // перезагрузки конфига компоновщика — она сбрасывает живые настройки.
     function monReplay() {
+        if (!Compositor.isHyprland) return;
         var all = root.monMap(), parts = [];
         for (var n in all) parts.push(root.monCmd(n, all[n]));
         if (!parts.length) return;
@@ -550,6 +553,7 @@ PanelWindow {
         id: vibranceFlush
         interval: 160
         onTriggered: {
+            if (!Compositor.isHyprland) return;
             pVibrance.command = ["sh", "-c",
                 Quickshell.env("HOME") + "/.config/panacea/scripts/vibrance.sh set "
                 + root.cfg.vibrance];
@@ -581,6 +585,7 @@ PanelWindow {
     property bool keyboardInputPending: false
     property string keyboardInputError: ""
     function applyKeyboardLayouts(layouts, variants, options) {
+        if (!Compositor.isHyprland) return false;
         var l = String(layouts).replace(/\s+/g, "");
         var v = String(variants).replace(/\s+/g, "");
         var o = String(options).replace(/\s+/g, "");
@@ -604,6 +609,7 @@ PanelWindow {
         return true;
     }
     function applyInput() {
+        if (!Compositor.isHyprland) return;
         var lua = "hl.config({ input = { sensitivity = "
                 + Number(root.cfg.mouseSens).toFixed(3)
                 + ", accel_profile = \"" + (root.cfg.mouseRaw ? "flat" : "adaptive") + "\""
@@ -761,6 +767,7 @@ PanelWindow {
         id: termAlphaFlush
         interval: 180
         onTriggered: {
+            if (!Compositor.isHyprland) return;
             pTermAlpha.running = false;
             pTermAlpha.running = true;
         }
@@ -1384,6 +1391,12 @@ PanelWindow {
     readonly property string scriptDir:
         Quickshell.env("HOME") + "/.config/panacea/scripts"
 
+    // Скрипт живых обоев. На Hyprland он лежит в hypr/scripts, а под Umbriel
+    // берём свою копию под panacea/scripts: конфиг hypr в деплой не попадает.
+    readonly property string liveWallScript:
+        Compositor.isUmbriel ? root.scriptDir + "/live_wallpaper.sh"
+                             : Quickshell.env("HOME") + "/.config/hypr/scripts/live_wallpaper.sh"
+
     // capture.sh off зовёт этот IPC, чтобы панель сняла режим захвата
     signal cancelCaptureRequested()
 
@@ -1413,6 +1426,9 @@ PanelWindow {
         if (!root.bindsPending) return;
         root.bindsPending = false;
         bindsFallback.stop();
+        // Сочетания собираются в файл внутри ~/.config/hypr силами Hyprland.
+        // Под Umbriel этого делать нельзя: там свои keybinds, и мы их не трогаем.
+        if (!Compositor.isHyprland) return;
         pGenBinds.command = ["sh", "-c",
             Quickshell.env("HOME") + "/.config/panacea/scripts/genbinds.sh"];
         pGenBinds.running = true;
@@ -1428,7 +1444,7 @@ PanelWindow {
     // работают заводские. Собираем файл заново, если его нет.
     Process {
         id: pBindsHeal
-        running: true
+        running: Compositor.isHyprland
         command: ["sh", "-c",
             "[ -f \"$HOME/.config/hypr/lua/binds_data.lua\" ] "
             + "|| \"$HOME/.config/panacea/scripts/genbinds.sh\""]
@@ -1437,7 +1453,7 @@ PanelWindow {
         target: cfgFile
         function onSaved() {
             root.runGenBinds();
-            if (root.keyboardInputPending) {
+            if (root.keyboardInputPending && Compositor.isHyprland) {
                 root.keyboardInputPending = false;
                 pGenInput.running = false;
                 pGenInput.running = true;
@@ -1786,20 +1802,21 @@ PanelWindow {
     // Пока активное окно развёрнуто на весь экран, прячем её целиком:
     // сочетания клавиш при этом работают — по ним панель раскрывается
     // и окно снова показывается.
-    property bool fullscreenActive: Compositor.isNiri ? Compositor.isFullscreen : false
+    property bool fullscreenActive: (Compositor.isNiri || Compositor.isUmbriel)
+                                    ? Compositor.isFullscreen : false
 
     Process {
         id: pFullscreen
-        running: !Compositor.isNiri
+        running: Compositor.isHyprland
         command: ["sh", "-c",
             "hyprctl activewindow -j 2>/dev/null | grep -o '\"fullscreen\": *[0-9]*' | grep -o '[0-9]*$'"]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (!Compositor.isNiri) root.fullscreenActive = parseInt(text.trim()) > 0;
+                if (Compositor.isHyprland) root.fullscreenActive = parseInt(text.trim()) > 0;
             }
         }
     }
-    Timer { id: fsProbe; interval: 120; onTriggered: if (!Compositor.isNiri) pFullscreen.running = true }
+    Timer { id: fsProbe; interval: 120; onTriggered: if (Compositor.isHyprland) pFullscreen.running = true }
     // События Hyprland приходят не на все переходы (например, при смене
     // окна внутри полноэкранного слоя), поэтому подстраховываемся опросом.
     // Опрос — только страховка: основное приходит событиями Hyprland, и
@@ -1807,13 +1824,13 @@ PanelWindow {
     // запуск hyprctl с двумя grep'ами стоил трёх процессов в секунду
     // круглые сутки, а ловил лишь редкие пропущенные переходы.
     Timer {
-        interval: 5000; running: !Compositor.isNiri; repeat: true; triggeredOnStart: true
+        interval: 5000; running: Compositor.isHyprland; repeat: true; triggeredOnStart: true
         onTriggered: pFullscreen.running = true
     }
 
     Connections {
         target: Hyprland
-        enabled: !Compositor.isNiri
+        enabled: Compositor.isHyprland
         function onRawEvent(event) {
             var n = String(event.name);
             if (n === "fullscreen" || n === "activewindow" || n === "activewindowv2"
@@ -1832,6 +1849,7 @@ PanelWindow {
         id: monReplayTimer
         interval: 400
         onTriggered: {
+            if (!Compositor.isHyprland) return;
             root.monReplay();
             root.applyInput();
             pVibrance.command = ["sh", "-c",
@@ -1887,27 +1905,16 @@ PanelWindow {
     // на HyprlandToplevel, поэтому собираем их в один список.
     property bool overviewOpen: false
     function openOverview() {
-        if (Compositor.isNiri) {
-            Compositor.refresh();
-        } else {
-            Hyprland.refreshWorkspaces();
-            Hyprland.refreshToplevels();
-        }
+        Compositor.refresh();
         root.overviewOpen = true;
     }
     function closeOverview() { root.overviewOpen = false; }
 
-    // Переход на стол. С Lua-конфигом Hyprland разбирает строку запроса как
-    // Lua-код, и привычное "workspace 2" валится синтаксической ошибкой —
-    // нужен настоящий диспетчер. На обычном конфиге работает старая форма.
+    // Переход на стол. Форму запроса к компоновщику выбирает Compositor:
+    // у Hyprland с Lua-конфигом привычное "workspace 2" не работает, и этот
+    // выбор давно живёт там, а не здесь.
     function gotoWorkspace(id) {
-        if (Compositor.isNiri) {
-            Compositor.focusWorkspace(id);
-        } else if (Hyprland.usingLua) {
-            Hyprland.dispatch("hl.dsp.focus({ workspace = " + id + " })");
-        } else {
-            Hyprland.dispatch("workspace " + id);
-        }
+        Compositor.focusWorkspace(id);
     }
     function toggleOverview() {
         if (root.overviewOpen) closeOverview(); else openOverview();
@@ -2008,22 +2015,20 @@ PanelWindow {
 
     // ------------------------------------------------------- живые обои
     // Видео вместо картинки на фоне. Список и постеры готовит
-    // hypr/scripts/live_wallpaper.sh, играет mpvpaper.
+    // live_wallpaper.sh, играет mpvpaper (если он установлен).
     property var liveList: []
     property bool liveListReady: false
     property string liveDir: ""
 
     Process {
         id: pLiveDir
-        command: ["bash", Quickshell.env("HOME")
-                          + "/.config/hypr/scripts/live_wallpaper.sh", "dir"]
+        command: ["bash", root.liveWallScript, "dir"]
         running: true
         stdout: StdioCollector { onStreamFinished: root.liveDir = text.trim() }
     }
     Process {
         id: pLiveList
-        command: ["bash", Quickshell.env("HOME")
-                          + "/.config/hypr/scripts/live_wallpaper.sh", "list"]
+        command: ["bash", root.liveWallScript, "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var rows = [];
@@ -2065,25 +2070,9 @@ PanelWindow {
     }
 
     readonly property var overviewToplevels: {
-        var out = [];
-        if (!root.overviewOpen) return out;
-        if (Compositor.isNiri) return Compositor.toplevels;
-        var all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
-        for (var i = 0; i < all.length; i++) {
-            var t = all[i];
-            if (!t) continue;
-            var o = t.lastIpcObject;
-            if (!o || !o.at || !o.size) continue;
-            if (o.hidden || o.workspace === undefined) continue;
-            out.push({
-                wayland: t.wayland,
-                geo: {
-                    x: o.at[0], y: o.at[1], w: o.size[0], h: o.size[1],
-                    ws: o.workspace.id, cls: String(o.initialClass || o.class || "")
-                }
-            });
-        }
-        return out;
+        if (!root.overviewOpen) return [];
+        // Compositor.toplevels отдаёт единый вид для всех компоновщиков.
+        return Compositor.toplevels;
     }
 
     // Кто-то из окон проводника изменил файлы — остальным пора перечитать
@@ -2333,7 +2322,9 @@ PanelWindow {
 
     FileView {
         id: curWallFile
-        path: Quickshell.env("HOME") + "/.config/hypr/wallpaper.conf"
+        path: Compositor.isUmbriel
+              ? Quickshell.env("HOME") + "/.config/panacea/wallpaper"
+              : Quickshell.env("HOME") + "/.config/hypr/wallpaper.conf"
         blockLoading: true
         // Без слежения здесь оставался путь, прочитанный при старте: на
         // второй смене подряд кроссфейд показывал не предыдущие обои, а те,
@@ -3683,6 +3674,8 @@ PanelWindow {
         command: ["sh", "-c",
             "if [ -n \"$NIRI_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"niri\" ]; then "
             + "niri msg --json focused-window 2>/dev/null | jq -r '.app_id // \"\"'; "
+            + "elif [ -n \"$UMBRIEL_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"umbriel\" ]; then "
+            + "umbriel focused-window --json 2>/dev/null | jq -r '.app_id // \"\"'; "
             + "else hyprctl activewindow -j 2>/dev/null | jq -r '.initialClass // .class // \"\"'; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -3829,23 +3822,14 @@ PanelWindow {
     }
 
     // ------------------------------------------------------- рабочий стол
-    readonly property int wsId:
-        Compositor.isNiri ? Compositor.focusedWorkspace
-                          : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
+    readonly property int wsId: Compositor.focusedWorkspace
 
     // Столы по порядку номеров — для точек в свёрнутом острове. Спецстолы
     // (отрицательные) пропускаем: на них не переходят подряд с остальными,
     // и точка под них сбивала бы счёт.
     readonly property var wsRaw: {
         var out = [];
-        if (Compositor.isNiri) {
-            var nws = Compositor.workspaces;
-            for (var k = 0; k < nws.length; k++)
-                if (nws[k] && nws[k].id > 0) out.push(nws[k].id);
-            out.sort(function (a, b) { return a - b; });
-            return out;
-        }
-        var all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
+        var all = Compositor.workspaces;
         for (var i = 0; i < all.length; i++)
             if (all[i] && all[i].id > 0) out.push(all[i].id);
         out.sort(function (a, b) { return a - b; });
@@ -3879,7 +3863,7 @@ PanelWindow {
         id: pKbLayout
         command: ["sh", "-c",
             "hyprctl devices -j | jq -r '.keyboards[]|select(.main==true)|.active_keymap' | head -1"]
-        running: !Compositor.isNiri
+        running: Compositor.isHyprland
         stdout: SplitParser {
             onRead: line => {
                 var s = line.trim();
@@ -3891,7 +3875,7 @@ PanelWindow {
     // Hyprland шлёт activelayout при каждом переключении Alt+Shift
     Connections {
         target: Hyprland
-        enabled: !Compositor.isNiri
+        enabled: Compositor.isHyprland
         function onRawEvent(ev) {
             if (ev.name === "activelayout") pKbLayout.running = true;
         }
@@ -4916,7 +4900,7 @@ PanelWindow {
             var nm = Compositor.focusedMonitor;
             return (nm && nm.screen) ? nm.screen : null;
         }
-        var fm = Hyprland.focusedMonitor;
+        var fm = Compositor.focusedMonitor;
         return (fm && fm.screen) ? fm.screen : null;
     }
 
@@ -4956,6 +4940,8 @@ PanelWindow {
         command: ["sh", "-c",
             "if [ -n \"$NIRI_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"niri\" ]; then "
             + "niri msg action close-window >/dev/null 2>&1; "
+            + "elif [ -n \"$UMBRIEL_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"umbriel\" ]; then "
+            + "umbriel msg window-close >/dev/null 2>&1; "
             + "else out=$(hyprctl dispatch 'hl.dsp.window.close()' 2>&1); case \"$out\" in ok*) ;; *) hyprctl dispatch killactive ;; esac; fi"]
     }
     function closeActiveWindow(): void {

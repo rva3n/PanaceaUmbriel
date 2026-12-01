@@ -60,6 +60,9 @@ ColumnLayout {
             "wm_ver=\"\"; " +
             "if [ -n \"$NIRI_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"niri\" ]; then " +
             "  wm_ver=\"niri $(niri --version 2>/dev/null | awk '{print $2}')\"; " +
+            "elif [ -n \"$UMBRIEL_SOCKET\" ] || [ \"${XDG_CURRENT_DESKTOP,,}\" = \"umbriel\" ]; then " +
+            "  wm_ver=\"umbriel $(umbriel --version 2>/dev/null | head -1)\"; " +
+            "  [ \"$wm_ver\" = \"umbriel \" ] && wm_ver=\"${XDG_CURRENT_DESKTOP:-umbriel}\"; " +
             "else " +
             "  wm_ver=\"${XDG_CURRENT_DESKTOP:-Hyprland} $(hyprctl version -j 2>/dev/null | sed -n 's/.*\\\"tag\\\": *\\\"\\([^\\\"]*\\)\\\".*/\\1/p')\"; " +
             "fi; " +

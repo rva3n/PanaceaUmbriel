@@ -31,6 +31,23 @@ if [ -n "$NIRI_SOCKET" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "niri" ]; then
     fi
 fi
 
+# Под Umbriel — окна отдаёт `umbriel windows --json`, фокус — msg window-focus.
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; then
+    win_id=$(umbriel windows --json 2>/dev/null | jq -r --arg h "$base" '
+        ($h | ascii_downcase) as $l
+        | ($l | split(".") | last) as $short
+        | map(select(
+              ((.app_id // "") | ascii_downcase | contains($l))
+              or ((.app_id // "") | ascii_downcase | contains($short))
+              or ((.title // "") | ascii_downcase | contains($short))
+          ))
+        | .[0].id // empty')
+    if [ -n "$win_id" ]; then
+        umbriel msg window-focus "$win_id" >/dev/null 2>&1
+        exit 0
+    fi
+fi
+
 addr=$(hyprctl -j clients 2>/dev/null | jq -r --arg h "$base" '
     ($h | ascii_downcase) as $l
     | ($l | split(".") | last) as $short

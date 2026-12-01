@@ -160,8 +160,7 @@ Item {
     // вытаскивать кадры из десятка файлов синхронно значит ждать.
     Process {
         id: pLiveWarm
-        command: ["bash", Quickshell.env("HOME")
-                          + "/.config/hypr/scripts/live_wallpaper.sh", "warm"]
+        command: ["bash", view.sys.liveWallScript, "warm"]
         onRunningChanged: if (!running) view.sys.refreshLiveWalls()
     }
     Timer {
@@ -215,8 +214,7 @@ Item {
         // Карусель убираем сразу: затемнение не должно висеть поверх смены.
         view.sys.closeWalls();
         pSet.command = view.live
-            ? ["bash", Quickshell.env("HOME") + "/.config/hypr/scripts/live_wallpaper.sh",
-               "set", path]
+            ? ["bash", view.sys.liveWallScript, "set", path]
             : ["sh", "-c", view.sys.scriptDir + "/themes.sh set \"$1\"", "_", path];
         applyDelay.restart();
     }

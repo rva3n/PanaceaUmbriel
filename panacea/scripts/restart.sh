@@ -3,7 +3,9 @@
 set -u
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/panacea"
 unset PANACEA_SERVICE_PROCESS PANACEA_WEBENGINE_READY
-if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; then
+    umbriel msg config-reload >/dev/null 2>&1 || true
+elif command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
     hyprctl reload >/dev/null 2>&1 || true
 elif [ -n "${NIRI_SOCKET:-}" ]; then
     niri msg action load-config >/dev/null 2>&1 || true

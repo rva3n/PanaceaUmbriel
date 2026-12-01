@@ -27,7 +27,7 @@ Item {
         showing = true;
         lastMovement = Date.now();
         cycle.restart();
-        monitorQuery.running = true;
+        if (Compositor.isHyprland) monitorQuery.running = true;
     }
     Connections {
         target: sys.cfg
@@ -43,7 +43,7 @@ Item {
         repeat: false
         onTriggered: {
             mascot.showing = !mascot.showing;
-            if (mascot.showing) { mascot.lastMovement = Date.now(); monitorQuery.running = true; }
+            if (mascot.showing) { mascot.lastMovement = Date.now(); if (Compositor.isHyprland) monitorQuery.running = true; }
             else { mascot.gazeX = 0; mascot.gazeY = 0; mascot.blinking = false; mascot.sleepDuration = 120000 + Math.floor(Math.random() * 240000); }
             restart();
         }
@@ -66,8 +66,8 @@ Item {
             }
         }
     }
-    Connections { target: sys; function onScreenChanged() { if (sys.cfg.mascotEnabled && !monitorQuery.running) monitorQuery.running = true } }
-    Component.onCompleted: if (sys.cfg.mascotEnabled) monitorQuery.running = true
+    Connections { target: sys; function onScreenChanged() { if (sys.cfg.mascotEnabled && Compositor.isHyprland && !monitorQuery.running) monitorQuery.running = true } }
+    Component.onCompleted: if (sys.cfg.mascotEnabled && Compositor.isHyprland) monitorQuery.running = true
     Process {
         id: cursorQuery
         command: ["hyprctl", "-j", "cursorpos"]
@@ -90,7 +90,7 @@ Item {
     }
     Timer {
         interval: 60; repeat: true
-        running: mascot.active && mascot.showing && !sys.noMotion && !Compositor.isNiri
+        running: mascot.active && mascot.showing && !sys.noMotion && Compositor.isHyprland
         triggeredOnStart: true
         onTriggered: if (!cursorQuery.running) cursorQuery.running = true
     }

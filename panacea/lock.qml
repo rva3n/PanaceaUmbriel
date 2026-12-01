@@ -103,7 +103,9 @@ ShellRoot {
 
     FileView {
         id: wallFile
-        path: Quickshell.env("HOME") + "/.config/hypr/wallpaper.conf"
+        path: Compositor.isUmbriel
+              ? Quickshell.env("HOME") + "/.config/panacea/wallpaper"
+              : Quickshell.env("HOME") + "/.config/hypr/wallpaper.conf"
         // читаем синхронно: обои нужны в первом же кадре, иначе на долю
         // секунды мелькает чёрный экран
         blockLoading: true

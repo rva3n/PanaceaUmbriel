@@ -403,8 +403,19 @@ ColumnLayout {
         font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
     }
 
+    Text {
+        Layout.fillWidth: true
+        visible: Compositor.isUmbriel
+        text: page.sys.tr("Под Umbriel сочетания клавиш живут в его собственном конфиге. "
+                          + "Оболочка этот файл не читает и не меняет.")
+        color: page.sys.colMuted
+        wrapMode: Text.WordWrap
+        font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
+    }
+
     Flickable {
         id: bindScroll
+        visible: !Compositor.isUmbriel
         Layout.fillWidth: true
         Layout.fillHeight: true
         clip: true
@@ -543,6 +554,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 2
         spacing: 12
+        visible: !Compositor.isUmbriel
 
         Item { Layout.fillWidth: true }
 

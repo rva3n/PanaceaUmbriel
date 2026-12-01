@@ -10,10 +10,19 @@
 # «тема» — это просто картинка. Поэтому список берётся прямо из каталога
 # обоев, а не из themes/*.conf.
 
-WALL_DIR="$HOME/.config/hypr/wallpaper"
-CUSTOM="$WALL_DIR/custom"
-STATE="$HOME/.config/hypr/wallpaper.conf"
-SWITCH="$HOME/.config/hypr/scripts/switch_theme.sh"
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; then
+    # Под Umbriel всё своё, вне ~/.config/hypr: в деплой едет только panacea/.
+    CONF="${XDG_CONFIG_HOME:-$HOME/.config}/panacea"
+    WALL_DIR="$CONF/wallpapers"
+    CUSTOM="$WALL_DIR/custom"
+    STATE="$CONF/wallpaper"
+    SWITCH="$(dirname "$0")/set_wallpaper.sh"
+else
+    WALL_DIR="$HOME/.config/hypr/wallpaper"
+    CUSTOM="$WALL_DIR/custom"
+    STATE="$HOME/.config/hypr/wallpaper.conf"
+    SWITCH="$HOME/.config/hypr/scripts/switch_theme.sh"
+fi
 THUMBS="$(dirname "$0")/thumbs.sh"
 THUMB_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/panacea/thumbs"
 

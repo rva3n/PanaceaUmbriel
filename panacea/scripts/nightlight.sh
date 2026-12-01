@@ -20,6 +20,9 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 backend() {
     local d="${XDG_CURRENT_DESKTOP:-}"
+    if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${d,,}" = "umbriel" ]; then
+        have wlsunset && { echo wlsunset; return; }
+    fi
     if [ -n "${NIRI_SOCKET:-}" ] || [ "${d,,}" = "niri" ]; then
         have wlsunset && { echo wlsunset; return; }
     fi

@@ -14,6 +14,16 @@
 # уносим в сторону до установки и возвращаем после.
 set -u
 
+# Umbriel port: the in-shell updater would replace the ported tree with
+# upstream. Require an explicit override; the supported path is the
+# ~/panacea-umbriel fork + deploy-umbriel.sh.
+if [ "${1:-}" = "apply" ] && [ "${PANACEA_UMBRIEL_UPDATE:-0}" != "1" ] \
+   && { [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; }; then
+    echo "error=umbriel-port"
+    echo "message=Umbriel port: update ~/panacea-umbriel and run deploy-umbriel.sh"
+    exit 1
+fi
+
 # Проверочный прогон: ставим в свой каталог и НЕ перезапускаем оболочку.
 # Без этого установщик убивал бы рабочую оболочку той системы, на которой
 # идёт проверка, — что однажды и произошло.

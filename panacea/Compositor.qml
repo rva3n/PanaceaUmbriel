@@ -34,14 +34,20 @@ Singleton {
         String(Quickshell.env("NIRI_SOCKET") || "").length > 0 ||
         /niri/i.test(String(Quickshell.env("XDG_CURRENT_DESKTOP") || ""))
 
+    readonly property bool isUmbriel:
+        String(Quickshell.env("UMBRIEL_SOCKET") || "").length > 0 ||
+        /umbriel/i.test(String(Quickshell.env("XDG_CURRENT_DESKTOP") || ""))
+
     readonly property bool isHyprland:
-        !comp.isNiri && (
+        !comp.isNiri && !comp.isUmbriel && (
             String(Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "").length > 0 ||
             /hyprland/i.test(String(Quickshell.env("XDG_CURRENT_DESKTOP") || ""))
         )
 
     readonly property string kind:
-        comp.isNiri ? "niri" : (comp.isHyprland ? "hyprland" : "unknown")
+        comp.isUmbriel ? "umbriel"
+      : comp.isNiri    ? "niri"
+      : comp.isHyprland ? "hyprland" : "unknown"
 
     // Lua-конфиг есть только у Hyprland, и только он меняет форму диспетчеров.
     readonly property bool usingLua: comp.isHyprland && Hyprland.usingLua
@@ -65,31 +71,42 @@ Singleton {
     // острова выглядел бы случайными числами, да и `focus-workspace` в CLI
     // ждёт как раз индекс.
     readonly property var workspaces:
-        comp.isNiri ? comp._niriWorkspaces : comp._hyprWorkspaces
+        comp.isUmbriel ? comp._umbrielWorkspaces
+      : comp.isNiri    ? comp._niriWorkspaces
+                       : comp._hyprWorkspaces
 
     readonly property int focusedWorkspace:
-        comp.isNiri ? comp._niriFocusedWs
-                    : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
+        comp.isUmbriel ? comp._umbrielFocusedWs
+      : comp.isNiri    ? comp._niriFocusedWs
+                       : (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 1)
 
     // ------------------------------------------------------------- монитор
     // { name, x, y, width, height, screen } или null, пока компоновщик не
     // ответил. Null здесь осмыслен: Quickshell в этом случае выбирает экран
     // сам, и остров появляется хоть где-то, а не нигде.
     readonly property var focusedMonitor:
-        comp.isNiri ? comp._niriMonitor : comp._hyprMonitor
+        comp.isUmbriel ? comp._umbrielMonitor
+      : comp.isNiri    ? comp._niriMonitor
+                       : comp._hyprMonitor
 
     // ---------------------------------------------------------------- окна
     // [{ wayland, geo: { x, y, w, h, ws, cls } }] — ровно то, что нужно
     // обзору столов: wayland-хэндл для живого кадра и геометрия в координатах
     // монитора.
     readonly property var toplevels:
-        comp.isNiri ? comp._niriToplevels : comp._hyprToplevels
+        comp.isUmbriel ? comp._umbrielToplevels
+      : comp.isNiri    ? comp._niriToplevels
+                       : comp._hyprToplevels
 
     // Активное окно и полноэкранный режим
     readonly property bool isFullscreen:
-        comp.isNiri ? comp._niriFullscreen : comp._hyprFullscreen
+        comp.isUmbriel ? comp._umbrielFullscreen
+      : comp.isNiri    ? comp._niriFullscreen
+                       : comp._hyprFullscreen
     readonly property string activeClass:
-        comp.isNiri ? comp._niriActiveClass : comp._hyprActiveClass
+        comp.isUmbriel ? comp._umbrielActiveClass
+      : comp.isNiri    ? comp._niriActiveClass
+                       : comp._hyprActiveClass
 
     // ---------------------------------------------------- раскладка клавиатуры
     // Короткая подпись раскладки. Держим строкой, а не индексом: индекс без списка раскладок
@@ -121,6 +138,13 @@ Singleton {
 
     // Перейти на стол. Аргумент — тот же id, что лежит в workspaces.
     function focusWorkspace(id) {
+        if (comp.isUmbriel) {
+            var s = String(id);
+            if (s === "+1") { comp._umbriel(["msg", "workspace-next"]); return; }
+            if (s === "-1") { comp._umbriel(["msg", "workspace-previous"]); return; }
+            comp._umbriel(["msg", "workspace-switch", s]);
+            return;
+        }
         if (comp.isNiri) {
             comp._niri(["action", "focus-workspace", String(id)]);
             return;
@@ -142,6 +166,11 @@ Singleton {
 
     function exec(cmd) {
         var s = String(cmd);
+        if (comp.isUmbriel) {
+            // spawn у Umbriel получает остаток слов как одну команду оболочки.
+            comp._umbriel(["msg", "spawn", s]);
+            return;
+        }
         if (comp.isNiri) {
             // Через sh -c, а не голым spawn: в биндингах и лаунчере команды
             // приходят строкой с кавычками, пайпами и переменными, и spawn,
@@ -163,6 +192,12 @@ Singleton {
 
     // Закрыть активное окно.
     function closeActive() {
+        if (comp.isUmbriel) {
+            var id = comp._umbrielActiveId;
+            if (id) comp._umbriel(["msg", "window-close", String(id)]);
+            else    comp._umbriel(["msg", "window-close"]);
+            return;
+        }
         if (comp.isNiri) { comp._niri(["action", "close-window"]); return; }
         pHyprClose.running = false;
         pHyprClose.running = true;
@@ -170,6 +205,7 @@ Singleton {
 
     // Переключить раскладку клавиатуры на следующую.
     function switchLayout() {
+        if (comp.isUmbriel) { comp._umbriel(["msg", "keyboard-layout-next"]); return; }
         if (comp.isNiri) {
             comp._niri(["action", "switch-layout", "next"]);
             return;
@@ -180,6 +216,10 @@ Singleton {
 
     // Завершить сеанс графического интерфейса.
     function exit() {
+        if (comp.isUmbriel) {
+            comp._umbriel(["msg", "session-quit", "skip-confirmation"]);
+            return;
+        }
         if (comp.isNiri) {
             comp._niri(["action", "quit", "--skip-confirmation"]);
             return;
@@ -188,9 +228,17 @@ Singleton {
         pHyprExit.running = true;
     }
 
-    // Перечитать состояние. Под niri это ничего не стоит: поток событий и так
-    // держит картину свежей, и функция оставлена только ради единого вызова.
+    // Перечитать состояние. Под niri и Umbriel это ничего не стоит: поток
+    // событий и так держит картину свежей, и функция оставлена только ради
+    // единого вызова.
     function refresh() {
+        if (comp.isUmbriel) {
+            pUmbrielOutputs.running = false;
+            pUmbrielOutputs.running = true;
+            pUmbrielKb.running = false;
+            pUmbrielKb.running = true;
+            return;
+        }
         if (comp.isNiri) {
             pNiriOutputs.running = false;
             pNiriOutputs.running = true;
@@ -620,6 +668,271 @@ Singleton {
                     x: ox + lay.tile_pos_in_workspace_view[0] + off[0],
                     y: oy + lay.tile_pos_in_workspace_view[1] + off[1],
                     w: size[0], h: size[1],
+                    ws: wsIdx,
+                    cls: String(w.app_id || "")
+                }
+            });
+        }
+        return out;
+    }
+
+    // ==================================================================
+    //                           ветка Umbriel
+    // ==================================================================
+    //
+    // Umbriel говорит через свой CLI (`umbriel windows|workspaces|outputs
+    // --json`), а не через модуль Quickshell: для Umbriel такого модуля нет.
+    // Поток `umbriel subscribe ...` присылает те же снимки, что и разовые
+    // запросы, поэтому состояние держим в обычных QML-свойствах и обновляем
+    // их из событий.
+
+    property var _umbrielWs: []           // массив Workspace из CLI
+    property var _umbrielWins: ({})       // id окна -> Window
+    property var _umbrielOutputs: []      // массив Output из CLI
+    property string _umbrielFocusedOut: ""
+    property bool _umbrielFullscreen: false
+    property string _umbrielActiveClass: ""
+    property string _umbrielActiveId: ""
+    property string _umbrielKbName: ""
+    property int _umbrielRev: 0
+
+    // Разовая команда к Umbriel, ответ которой нам не нужен.
+    function _umbriel(args) {
+        umbrielAction.createObject(comp, { args: args });
+    }
+
+    Component {
+        id: umbrielAction
+        Process {
+            property var args: []
+            command: ["umbriel"].concat(args)
+            running: true
+            onExited: destroy()
+        }
+    }
+
+    // ------------------------------------------------------- поток событий
+    Process {
+        id: pUmbrielEvents
+        command: ["umbriel", "subscribe", "windows,workspaces,outputs,submap"]
+        running: comp.isUmbriel
+        stdout: SplitParser {
+            onRead: line => comp._onUmbrielEvent(line)
+        }
+        onExited: if (comp.isUmbriel) umbrielRetry.restart()
+    }
+
+    Timer {
+        id: umbrielRetry
+        interval: 1000
+        onTriggered: pUmbrielEvents.running = true
+    }
+
+    function _onUmbrielEvent(line) {
+        var s = String(line).trim();
+        if (!s.length) return;
+        var ev;
+        try { ev = JSON.parse(s); } catch (e) { return; }
+        if (!ev || typeof ev !== "object") return;
+
+        if (ev.event === "windows" && ev.data instanceof Array) {
+            var map = {};
+            var active = null;
+            for (var i = 0; i < ev.data.length; i++) {
+                var w = ev.data[i];
+                if (!w) continue;
+                map[String(w.id)] = w;
+                if (w.active) active = w;
+            }
+            comp._umbrielWins = map;
+            if (active) {
+                comp._umbrielFullscreen = !!active.fullscreen;
+                comp._umbrielActiveClass = String(active.app_id || "");
+                comp._umbrielActiveId = String(active.id || "");
+            } else {
+                comp._umbrielFullscreen = false;
+                comp._umbrielActiveClass = "";
+                comp._umbrielActiveId = "";
+            }
+            comp._umbrielRev++;
+        } else if (ev.event === "workspaces" && ev.data instanceof Array) {
+            comp._umbrielWs = ev.data;
+            comp._umbrielSyncFocus();
+            comp._umbrielRev++;
+        } else if (ev.event === "outputs" && ev.data instanceof Array) {
+            comp._umbrielOutputs = ev.data;
+            comp._umbrielSyncFocus();
+            comp._umbrielRev++;
+        }
+        // submap и прочие события оболочке не нужны
+    }
+
+    // Какое имя выхода сейчас в фокусе: сначала по фокусному столу, затем по
+    // полю focused у самого выхода.
+    function _umbrielSyncFocus() {
+        var out = "";
+        var ws = comp._umbrielWs || [];
+        for (var i = 0; i < ws.length; i++)
+            if (ws[i] && ws[i].focused) { out = String(ws[i].output || ""); break; }
+        if (!out) {
+            var os = comp._umbrielOutputs || [];
+            for (var j = 0; j < os.length; j++)
+                if (os[j] && os[j].focused) { out = String(os[j].name || ""); break; }
+        }
+        if (!out) {
+            for (var k in comp._umbrielWins) {
+                var w = comp._umbrielWins[k];
+                if (w && w.active && w.output) { out = String(w.output); break; }
+            }
+        }
+        if (out) comp._umbrielFocusedOut = out;
+    }
+
+    // Номер стола по полному id окна ("DP-1:2"): сначала ищем в снимке
+    // столов, иначе разбираем хвост после последнего двоеточия.
+    function _umbrielWsIndexOf(full) {
+        var s = String(full || "");
+        var ws = comp._umbrielWs || [];
+        for (var i = 0; i < ws.length; i++) {
+            if (!ws[i] || String(ws[i].id) !== s) continue;
+            return ws[i].index !== undefined ? ws[i].index : parseInt(String(ws[i].name), 10);
+        }
+        var p = s.lastIndexOf(":");
+        var num = parseInt(p >= 0 ? s.slice(p + 1) : s, 10);
+        return isNaN(num) ? -1 : num;
+    }
+
+    // -------------------------------------------------- разовые запросы
+    Process {
+        id: pUmbrielOutputs
+        command: ["umbriel", "outputs", "--json"]
+        running: comp.isUmbriel
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var o = JSON.parse(text);
+                    if (o instanceof Array) { comp._umbrielOutputs = o; comp._umbrielSyncFocus(); }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: pUmbrielKb
+        command: ["umbriel", "keyboard-layouts", "--json"]
+        running: comp.isUmbriel
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var kl = JSON.parse(text);
+                    if (kl && kl.names && kl.names.length) {
+                        var i = Number(kl.current_index) || 0;
+                        if (i < 0 || i >= kl.names.length) i = 0;
+                        comp._umbrielKbName = String(kl.names[i]);
+                        comp.keyboardLayoutName = comp._umbrielKbName;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    // --------------------------------------------------------- монитор
+    readonly property var _umbrielMonitor: {
+        if (!comp.isUmbriel) return null;
+        var os = comp._umbrielOutputs || [];
+        var o = null;
+        for (var i = 0; i < os.length; i++)
+            if (os[i] && os[i].focused) { o = os[i]; break; }
+        if (!o && comp._umbrielFocusedOut)
+            for (var j = 0; j < os.length; j++)
+                if (os[j] && String(os[j].name) === comp._umbrielFocusedOut) { o = os[j]; break; }
+        if (!o) return null;
+        var name = String(o.name || "");
+        var screen = null;
+        var all = Quickshell.screens;
+        for (var k = 0; k < all.length; k++)
+            if (all[k].name === name) { screen = all[k]; break; }
+        var sz = o.logical_size || {};
+        var pos = o.position || {};
+        return {
+            name: name,
+            x: pos.x || 0, y: pos.y || 0,
+            width: sz.width || 0, height: sz.height || 0,
+            screen: screen
+        };
+    }
+
+    // ----------------------------------------------------------- столы
+    readonly property var _umbrielWorkspaces: {
+        comp._umbrielRev;
+        var out = [];
+        if (!comp.isUmbriel) return out;
+        var ws = comp._umbrielWs || [];
+        var targetOut = comp._umbrielFocusedOut;
+        if (!targetOut && ws.length > 0) {
+            for (var f = 0; f < ws.length; f++)
+                if (ws[f] && ws[f].focused) { targetOut = String(ws[f].output || ""); break; }
+            if (!targetOut) targetOut = String(ws[0].output || "");
+        }
+        for (var i = 0; i < ws.length; i++) {
+            var w = ws[i];
+            if (!w) continue;
+            if (targetOut && String(w.output || "") !== targetOut) continue;
+            var idx = w.index !== undefined ? w.index : parseInt(String(w.name), 10);
+            if (isNaN(idx)) continue;
+            out.push({
+                id: idx, idx: idx,
+                name: String(w.name || idx),
+                output: String(w.output || ""),
+                focused: !!w.focused,
+                nid: w.id
+            });
+        }
+        out.sort(function (a, b) { return a.idx - b.idx; });
+        return out;
+    }
+
+    readonly property int _umbrielFocusedWs: {
+        comp._umbrielRev;
+        var ws = comp._umbrielWs || [];
+        for (var i = 0; i < ws.length; i++) {
+            if (!ws[i] || !ws[i].focused) continue;
+            var idx = ws[i].index !== undefined ? ws[i].index : parseInt(String(ws[i].name), 10);
+            return isNaN(idx) ? 1 : idx;
+        }
+        return 1;
+    }
+
+    // ------------------------------------------------------------ окна
+    readonly property var _umbrielToplevels: {
+        comp._umbrielRev;
+        var out = [];
+        if (!comp.isUmbriel) return out;
+
+        var handles = ToplevelManager.toplevels ? ToplevelManager.toplevels.values : [];
+        var byKey = {};
+        for (var i = 0; i < handles.length; i++) {
+            var h = handles[i];
+            if (!h) continue;
+            byKey[String(h.appId || "") + " " + String(h.title || "")] = h;
+        }
+
+        var mon = comp._umbrielMonitor;
+        var ox = mon ? mon.x : 0, oy = mon ? mon.y : 0;
+
+        for (var id in comp._umbrielWins) {
+            var w = comp._umbrielWins[id];
+            if (!w || w.minimized) continue;
+            var ww = Number(w.w || 0), wh = Number(w.h || 0);
+            if (!ww || !wh) continue;
+            var wsIdx = comp._umbrielWsIndexOf(w.workspace);
+            if (wsIdx < 0) continue;
+            out.push({
+                wayland: byKey[String(w.app_id || "") + " " + String(w.title || "")] || null,
+                geo: {
+                    x: Number(w.x || 0) - ox,
+                    y: Number(w.y || 0) - oy,
+                    w: ww, h: wh,
                     ws: wsIdx,
                     cls: String(w.app_id || "")
                 }

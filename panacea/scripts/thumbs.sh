@@ -10,7 +10,11 @@
 #   all        -> прогреть кеш для всех обоев
 
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/panacea/thumbs"
-WALLS="$HOME/.config/hypr/wallpaper"
+if [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; then
+    WALLS="${XDG_CONFIG_HOME:-$HOME/.config}/panacea/wallpapers"
+else
+    WALLS="$HOME/.config/hypr/wallpaper"
+fi
 # 480 хватало списку под пилюлей, но в карусели превью растянуто почти на
 # половину экрана — и выглядело мылом. 1100 закрывает карточку с запасом.
 WIDTH=1100

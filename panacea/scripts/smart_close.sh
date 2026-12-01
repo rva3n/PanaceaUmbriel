@@ -21,6 +21,8 @@ fi
 
 if [ -n "$NIRI_SOCKET" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "niri" ]; then
     niri msg action close-window >/dev/null 2>&1
+elif [ -n "${UMBRIEL_SOCKET:-}" ] || [ "${XDG_CURRENT_DESKTOP,,}" = "umbriel" ]; then
+    umbriel msg window-close >/dev/null 2>&1
 else
     out=$(hyprctl dispatch 'hl.dsp.window.close()' 2>&1)
     case "$out" in

@@ -87,10 +87,36 @@ ColumnLayout {
 
     Process {
         id: pMons
-        command: ["sh", "-c", "hyprctl -j monitors all"]
+        command: Compositor.isUmbriel
+                 ? ["umbriel", "outputs", "--json"]
+                 : ["sh", "-c", "hyprctl -j monitors all"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
+                    if (Compositor.isUmbriel) {
+                        // Тот же вид, что у hyprctl monitors, но из umbriel
+                        // outputs --json. Полей transform/vrr у Umbriel нет.
+                        var outs = JSON.parse(text.slice(text.lastIndexOf("[{")));
+                        page.mons = outs.map(o => {
+                            var modes = (o.modes || []);
+                            var cur = modes.find(m => m.current) || modes[0] || {};
+                            return {
+                                name: o.name,
+                                desc: o.description || "",
+                                w: o.logical_size ? o.logical_size.width : (cur.width || 0),
+                                h: o.logical_size ? o.logical_size.height : (cur.height || 0),
+                                rr: cur.refresh_mhz ? cur.refresh_mhz / 1000 : 60,
+                                scale: o.scale || 1,
+                                transform: 0,
+                                vrr: false,
+                                x: o.position ? o.position.x : 0,
+                                y: o.position ? o.position.y : 0,
+                                modes: modes.map(m => m.width + "x" + m.height
+                                         + "@" + (m.refresh_mhz / 1000).toFixed(2) + "Hz")
+                            };
+                        });
+                        return;
+                    }
                     // StdioCollector копит вывод между запусками, поэтому в
                     // тексте может лежать несколько ответов подряд — разбираем
                     // последний, начиная от финального «[».
@@ -116,6 +142,9 @@ ColumnLayout {
     // Применяем через оболочку: там же настройка и запоминается, чтобы
     // пережить hyprctl reload и перезаход — сам Hyprland её не хранит.
     function apply(m, over) {
+        // Umbriel: экраны только читаем. Ни hyprctl, ни genmonitors.sh здесь
+        // запускать нельзя, поэтому правки — no-op.
+        if (Compositor.isUmbriel) return;
         page.sys.monApply(m.name, {
             w:  over.w  !== undefined ? over.w  : m.w,
             h:  over.h  !== undefined ? over.h  : m.h,
@@ -211,6 +240,18 @@ ColumnLayout {
         font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 3 }
     }
 
+    // Umbriel показывает экраны только для справки: размеры, частоту и
+    // масштаб задаёт его собственный конфиг, а не оболочка.
+    Text {
+        Layout.fillWidth: true
+        visible: Compositor.isUmbriel
+        text: page.sys.tr("Экраны под Umbriel только для справки: разрешение, "
+                          + "частоту и масштаб задаёт конфиг Umbriel, а не оболочка.")
+        color: page.sys.colMuted
+        wrapMode: Text.WordWrap
+        font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 4 }
+    }
+
     Repeater {
         model: page.mons
 
@@ -253,6 +294,7 @@ ColumnLayout {
 
             SetPick {
                 sys: page.sys
+                visible: !Compositor.isUmbriel
                 label: page.sys.tr("Разрешение")
                 options: page.resList(card.modelData)
                 value: card.res
@@ -267,6 +309,7 @@ ColumnLayout {
 
             SetPick {
                 sys: page.sys
+                visible: !Compositor.isUmbriel
                 label: page.sys.tr("Частота обновления")
                 options: page.rrList(card.modelData, card.res).map(hz => ({
                     id: String(hz), text: hz.toFixed(2) + " Hz"
@@ -296,7 +339,7 @@ ColumnLayout {
             // относительно него; поэтому у самого первого выбора нет.
             SetSelect {
                 sys: page.sys
-                visible: page.mons.length > 1 && card.index > 0
+                visible: !Compositor.isUmbriel && page.mons.length > 1 && card.index > 0
                 label: page.sys.tr("Расположение") + (page.mons.length > 1
                        ? " — " + page.sys.tr("относительно") + " " + page.mons[0].name : "")
                 options: [
@@ -350,7 +393,7 @@ ColumnLayout {
             // выходе, — поэтому у второго монитора ползунка нет.
             SetSlider {
                 sys: page.sys
-                visible: card.index === 0
+                visible: !Compositor.isUmbriel && card.index === 0
                 label: page.sys.tr("Цифровая интенсивность")
                 from: 0; to: 100; step: 5
                 value: page.sys.cfg.vibrance
@@ -360,6 +403,7 @@ ColumnLayout {
 
             SetSlider {
                 sys: page.sys
+                visible: !Compositor.isUmbriel
                 label: page.sys.tr("Масштаб")
                 from: 1; to: 3; step: 0.05
                 decimals: 2
@@ -370,6 +414,7 @@ ColumnLayout {
 
             SetSelect {
                 sys: page.sys
+                visible: !Compositor.isUmbriel
                 label: page.sys.tr("Поворот")
                 options: [
                     { id: "0", text: "0°" },

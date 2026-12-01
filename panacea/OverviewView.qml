@@ -30,19 +30,19 @@ FocusScope {
         return 0;
     }
 
-    readonly property var mon: Compositor.isNiri ? Compositor.focusedMonitor : Hyprland.focusedMonitor
+    readonly property var mon: Compositor.focusedMonitor
     readonly property real monW: mon ? mon.width : 1920
     readonly property real monH: mon ? mon.height : 1080
 
     // Столы по порядку номеров. Пустые тоже показываем: на них переходят
-    // не реже, чем на занятые.
+    // не реже, чем на занятые. Compositor отдаёт единый вид для всех
+    // компоновщиков; спецстолы (отрицательные) отсеиваем.
     readonly property var wsList: {
+        var all = Compositor.workspaces || [];
         var out = [];
-        if (Compositor.isNiri) return Compositor.workspaces;
-        var all = Hyprland.workspaces ? Hyprland.workspaces.values : [];
         for (var i = 0; i < all.length; i++) {
             var w = all[i];
-            if (!w || w.id < 0) continue;      // спецстолы не показываем
+            if (!w || w.id < 0) continue;
             out.push(w);
         }
         out.sort(function (a, b) { return a.id - b.id; });
@@ -50,12 +50,7 @@ FocusScope {
     }
 
     Component.onCompleted: {
-        if (Compositor.isNiri) {
-            Compositor.refresh();
-        } else {
-            Hyprland.refreshWorkspaces();
-            Hyprland.refreshToplevels();
-        }
+        Compositor.refresh();
         // Стол, с которого открыли: пилюля знает его точно и без опроса —
         // она слушает события Hyprland постоянно.
         view.currentWs = view.sys.wsId;
