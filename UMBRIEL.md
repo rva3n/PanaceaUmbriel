@@ -15,6 +15,12 @@ installed and its config tree is not used.
 - Night light via `wlsunset`; focus/close/restart helpers have Umbriel branches.
 - `panacea/scripts/shot-full.sh` (full screenshot) and the keyboard-layout
   indicator follows `keyboard_layout` events.
+- M3 palette from the current wallpaper via matugen:
+  `panacea/scripts/gen_palette.sh` writes `~/.cache/panacea/palette.json`.
+  Low-saturation wallpapers use `scheme-neutral`, color wallpapers
+  `scheme-expressive`; the shell watches the file and recolors live.
+- Google Sans Flex for body/display text; `fontFam` stays
+  `JetBrainsMono Nerd Font` for Nerd icons. Fallback theme id is `m3`.
 - `panacea/scripts/update.sh` refuses `apply` under Umbriel unless
   `PANACEA_UMBRIEL_UPDATE=1`; use this fork instead.
 

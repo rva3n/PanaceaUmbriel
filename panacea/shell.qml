@@ -94,10 +94,10 @@ PanelWindow {
 
             // ---------------------------------------------- Appearance
             // Тема палитры. "nothing" — основной облик
-            property string themeId: "nothing"
+            property string themeId: "m3"
             // текстовый шрифт и шрифт заголовков
-            property string fontBody: "JetBrainsMono Nerd Font"
-            property string fontDisplay: "JetBrainsMono Nerd Font"
+            property string fontBody: "Google Sans Flex"
+            property string fontDisplay: "Google Sans Flex"
             // шаг отступов и малый радиус — из них считается вся геометрия
             property int    spacingUnit: 8
             property int    smallRadius: 10
@@ -426,9 +426,9 @@ PanelWindow {
     // Заводские значения всего, что правится в окне настроек. Сочетания
     // клавиш сюда не входят: у них свой список и своя кнопка сброса.
     readonly property var defaultCfg: ({
-        fontFam: "JetBrainsMono Nerd Font", fontBody: "JetBrainsMono Nerd Font",
-        fontDisplay: "JetBrainsMono Nerd Font", fontSize: 15, iconSize: 17,
-        colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "nothing",
+        fontFam: "JetBrainsMono Nerd Font", fontBody: "Google Sans Flex",
+        fontDisplay: "Google Sans Flex", fontSize: 15, iconSize: 17,
+        colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
         spacingUnit: 8, smallRadius: 10,
         pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillOverlay: true,
         pillKeepVisible: false, closePanaceaFirst: true,
@@ -678,7 +678,7 @@ PanelWindow {
     Process {
         id: pFonts
         command: ["sh", "-c",
-            "fc-list :spacing=100 family | tr ',' '\\n' | sed 's/^ *//' | sort -u | grep -v '^$'"]
+            "fc-list : family | tr ',' '\\n' | sed 's/^ *//' | sort -u | grep -v '^$'"]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1479,7 +1479,7 @@ PanelWindow {
     property var adaptivePal: ({})
     FileView {
         id: adaptivePalFile
-        path: Quickshell.env("HOME") + "/.cache/panacea/adaptive-colors.json"
+        path: Quickshell.env("HOME") + "/.cache/panacea/palette.json"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
@@ -1523,14 +1523,29 @@ PanelWindow {
                ? root.colBg : "#ffffff";
     }
 
-    readonly property color colBg:     root.palColor("background", theme.bg)
-    readonly property color colFg:     root.palColor("text", theme.fg)
+    readonly property color colBg:     root.palColor("surface", root.palColor("background", theme.bg))
+    readonly property color colFg:     root.palColor("on_surface", root.palColor("text", theme.fg))
     readonly property color colMuted:  Qt.rgba(colFg.r, colFg.g, colFg.b, cfg.mutedAlpha)
     readonly property color colLine:   Qt.rgba(colFg.r, colFg.g, colFg.b, 0.10)
     readonly property color colHover:  Qt.rgba(colFg.r, colFg.g, colFg.b, 0.10)
-    readonly property color colOn:     root.palColor("accent", theme.on)
-    readonly property color colOk:     root.palColor("secondary", theme.ok)
+    readonly property color colOn:     root.palColor("primary", root.palColor("accent", theme.on))
+    readonly property color colOk:     root.palColor("tertiary", root.palColor("secondary", theme.ok))
     readonly property color colCrit:   root.palColor("error", theme.crit)
+
+    // Роли Material 3 Expressive из той же палитры. Пока их никто не
+    // использует кроме новых элементов, но токены живут здесь: дальше по
+    // слайсам заливки и обводки берутся отсюда, а не из литералов.
+    readonly property color colPrimary:              root.palColor("primary", theme.on)
+    readonly property color colOnPrimary:            root.palColor("on_primary", theme.bg)
+    readonly property color colPrimaryContainer:     root.palColor("primary_container", theme.bg)
+    readonly property color colOnPrimaryContainer:   root.palColor("on_primary_container", theme.fg)
+    readonly property color colSecondaryContainer:   root.palColor("secondary_container", theme.bg)
+    readonly property color colOnSecondaryContainer: root.palColor("on_secondary_container", theme.fg)
+    readonly property color colSurfaceLow:           root.palColor("surface_container_low", theme.bg)
+    readonly property color colSurfaceHigh:          root.palColor("surface_container_high", theme.bg)
+    readonly property color colSurfaceHighest:       root.palColor("surface_container_highest", theme.bg)
+    readonly property color colOutline:              root.palColor("outline", theme.fg)
+    readonly property color colInverseSurface:       root.palColor("inverse_surface", theme.fg)
 
     // Цвета состояний, которых в палитре темы нет. На теме Nothing цветного
     // выделения не бывает вовсе: смысл там несёт яркость, а не оттенок, и

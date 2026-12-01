@@ -79,3 +79,5 @@ WALL="${WALL/#\~/$HOME}"
 
 write_state "$WALL"
 apply_awww "$WALL"
+# Палитра из обоев: сбой matugen не должен отменять уже применённые обои.
+"$CONF/scripts/gen_palette.sh" "$WALL" || true

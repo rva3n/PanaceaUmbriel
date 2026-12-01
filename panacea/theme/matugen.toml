@@ -1,0 +1,10 @@
+# matugen: палитра Material 3 Expressive из текущих обоев.
+# Режим и схема заданы и в конфиге, и флагами CLI в gen_palette.sh:
+# старые сборки matugen [config] не понимают, новые — принимают.
+[config]
+mode = "dark"
+type = "scheme-expressive"
+
+[templates.panacea]
+input_path = '~/.config/panacea/theme/palette.json.tmpl'
+output_path = '~/.cache/panacea/palette.json.tmp'
