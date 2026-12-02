@@ -1,0 +1,163 @@
+# PanaceaUmbriel — agent handoff
+
+## What this repo is
+A fork of [EnsixD/Panacea](https://github.com/EnsixD/Panacea) ported to the
+**Umbriel** compositor (wlroots, no Hyprland). The shell mechanics are
+Panacea's: top pill/island, hover-expand, control centre, launcher, overview,
+notifications, settings. The visual direction is **Android 17 / Pixel
+Material 3 Expressive** — not Nothing, not ChromeOS layout.
+
+Repository: https://github.com/rva3n/PanaceaUmbriel
+Branches: `main` and `umbriel` are kept in sync; push both.
+
+## Current state (as of d4e903d)
+- Native Umbriel backend in `panacea/Compositor.qml`: windows, workspaces,
+  monitors, focus/move/close, layouts, overview, special workspaces,
+  keyboard layout, events via `umbriel subscribe`.
+- Hyprland-only config/keybind writers gated; **never writes to
+  `~/.config/umbriel`**. The user's Umbriel keybinds are external and must stay
+  untouched.
+- M3 palette from the current wallpaper via matugen:
+  `panacea/scripts/gen_palette.sh` → `~/.cache/panacea/palette.json`.
+  Low-saturation wallpapers use `scheme-neutral`; colour wallpapers use
+  `scheme-expressive`. The shell watches the file and recolors live.
+- Google Sans Flex is `fontBody`/`fontDisplay`; `fontFam` remains
+  JetBrainsMono Nerd Font because it renders Nerd icons.
+- `m3` is the fallback theme id; no hardcoded dark blue.
+- SDDM theme `sddm/panacea` is installed system-wide on the reference PC;
+  Pixie remains as fallback. Not part of `deploy-umbriel.sh`.
+- Keybinds (Umbriel config, external): Mod+W wallpapers, Mod+Space launcher,
+  Mod+Comma quick settings, Alt+Tab overview, Mod+V clipboard, Mod+Shift+P
+  vault, Mod+P record, PrtSc region screenshot, Shift+PrtSc full screenshot,
+  Mod+/ cheatsheet, Mod+E Luciole (unchanged).
+- Ambxst is installed but stopped and not autostarted; it is not part of this
+  project.
+
+## Architecture / key files
+- `panacea/Compositor.qml` — the only compositor abstraction. Umbriel branch:
+  `isUmbriel`, `_umbriel*` state, `umbriel subscribe ...`, actions via
+  `umbriel msg`. Niri/Hyprland branches must stay.
+- `panacea/shell.qml` — main shell: pill/island, panels, settings adapter,
+  palette tokens (`colBg`, `colFg`, `colOn`, `colPrimary`, containers,
+  surfaces), font wiring, IPC handlers.
+- `panacea/Themes.js` — fallback themes (`nothing`, `m3`).
+- `panacea/theme/matugen.toml` + `palette.json.tmpl` — single-template matugen
+  config; `gen_palette.sh` runs it.
+- `panacea/scripts/set_wallpaper.sh` — awww + `gen_palette.sh`.
+- `panacea/scripts/live_wallpaper.sh` — mpvpaper if present; never hyprpaper.
+- `panacea/scripts/update.sh` — refuses `apply` under Umbriel unless
+  `PANACEA_UMBRIEL_UPDATE=1`; upstream updates are not used.
+- `deploy-umbriel.sh` — copies `panacea/` to `~/.config/panacea`, symlinks
+  `~/.config/quickshell/panacea`, installs helpers/wallpapers; preserves
+  `settings.json`.
+- `UMBRIEL.md` — port notes; keep updated.
+
+## Non-negotiable rules
+1. **Keep Panacea mechanics and layout** unless the user explicitly asks for a
+   layout change. This is a restyle, not a rewrite.
+2. **Never write to `~/.config/umbriel`** (keybinds/config). The shell may read
+   nothing from there; keybind editor stays hidden/disabled under Umbriel.
+3. **No Hyprland dependency**; use `umbriel` CLI and `Compositor.qml`. Do not
+   reinstall Hyprland or run upstream `install.sh`.
+4. **Dynamic colours from the wallpaper** via matugen; no fixed blue/green.
+   Low-saturation → neutral, colour → expressive.
+5. `fontFam` must stay the Nerd font (icons); only `fontBody`/`fontDisplay`
+   use Google Sans Flex.
+6. Do not commit fonts or secrets. API keys (future AI settings) stay local
+   with mode 600.
+7. Update-safety: keep new features in `panacea/` of this fork; custom QML can
+   live in `panacea/custom/` once a loader is added. The upstream in-shell
+   updater is disabled.
+
+## Build / deploy / test (reference PC)
+```bash
+cd ~/panacea-umbriel
+bash deploy-umbriel.sh
+pkill -x qs
+setsid ~/.local/bin/panacea-umbriel >/tmp/panacea.log 2>&1 &
+```
+On a fresh PC create `~/.local/bin/panacea-umbriel`:
+```sh
+#!/bin/sh
+export PATH="$HOME/.local/bin:$PATH"
+pgrep -x awww-daemon >/dev/null || (setsid awww-daemon >/dev/null 2>&1 &)
+exec env PANACEA_SERVICE_PROCESS=1 "$HOME/.config/panacea/scripts/start.sh"
+```
+Umbriel autostart (external, user-owned):
+`~/.config/umbriel/config/autostart.toml` → `/home/<user>/.local/bin/panacea-umbriel`.
+Do not edit the user's keybinds.
+
+Verification:
+- `umbriel config validate` → `config: ok`.
+- `sha256sum` of the user's keybind/config before/after (do not change them).
+- `/usr/lib/qt6/bin/qmllint` on edited QML; `bash -n` on scripts.
+- `/usr/bin/qs -c "$HOME/.config/panacea" ipc show` lists the pill target.
+- `qs -c "$HOME/.config/panacea" ipc call pill <fn>` for panels.
+- Screenshots: `grim /tmp/...png`; DPMS-off makes grim hang, so wake with
+  `umbriel msg dpms-on` first.
+- Palette: `jq '{surface,primary,on_surface}' ~/.cache/panacea/palette.json`;
+  change wallpaper with `set_wallpaper.sh` and verify live recolor.
+
+Known warning: the Arch `quickshell` package was built against Qt 6.12.0 while
+the system has 6.12.1; it may crash. Rebuild the package if that happens.
+
+## Design direction (Pixel Android 17 / M3 Expressive)
+Reference: the user's Pixel screenshots in the chat (dark tonal surfaces, large
+rounded cards, coloured icon circles, pill search, expressive toggles/sliders).
+- Palette: matugen M3 roles; use `colPrimary`, `colOnPrimary`,
+  `colPrimaryContainer`, `colOnPrimaryContainer`, `colSecondaryContainer`,
+  `colSurfaceLow/High/Highest`, `colOutline`, `colInverseSurface`.
+- Shapes: 28dp sheets/cards, 16–24dp cards/rows, full pills for controls.
+- Typography: Google Sans Flex, weights 400/500/600; Material Symbols later.
+- Elevation: tonal surfaces, soft shadows, 1dp outline-variant where needed.
+- No Nothing monochrome/red, no ChromeOS bottom shelf.
+
+## Next tasks (priority)
+1. **P2 — palette everywhere**: replace hardcoded hex / Nothing literals in
+   `lock.qml`, greeter (`shell.qml` ~734-742), `WidgetsView.qml` ~261-344.
+   Use `col*` tokens; keep lock/greeter layout.
+2. **P3 — Pixel component restyle in place**:
+   - Settings primitives: `SetCard.qml`, `SetToggle.qml`, `SetSlider.qml`,
+     `SetSelect.qml`, `SetLabel.qml`, `SetPick.qml`; settings background/cards
+     (`SettingsView.qml`/`SettingsPanel.qml` if present).
+   - Quick settings: `ControlsView.qml` tiles (~149, 397, 1306) and pill
+     sliders in `shell.qml` (~765-850): large rounded tiles, icon circles,
+     Pixel toggles, pill sliders.
+   - Collapsed capsule `shell.qml` ~6342-6420 and expand panel ~5260-5370:
+     tonal surface, outline, larger radius; keep anchors/exclusiveZone.
+   - Launcher `LaunchpadView.qml` ~228-260, 1240-1270: pill search field,
+     rounded result rows.
+   - Notifications `NotificationsView.qml` and toasts `shell.qml` ~5570-5740.
+   - Overview `OverviewView.qml`: rounded workspace cards, tonal borders.
+   - Media capsule `shell.qml` ~6222: rounded tonal card.
+3. **P4 — Material Symbols**: add `iconFam` separate from `fontFam`; migrate
+   glyph sites (`Glyph.qml`, `shell.qml` ~3731-3738, 5588-5711, 6600-6604) one
+   screen at a time; verify no codepoint collisions.
+4. **P5 — remove Nothing-only**: `nothing_*.png`, `DotText/DotIcon`, `Mascot`,
+   `themeNothing`, red literals, mono defaults — only after P3 restyle.
+5. **Later features** (behind settings flags, mechanics untouched):
+   - Pill expands on click, not hover (`cfg.pillExpandOnClick`).
+   - App icons per workspace (`Compositor.toplevels` has `geo.ws`/`cls`).
+   - Wallhaven wallpaper browser (random list, filters later); live wallpaper
+     online aggregator (mpvpaper/ffmpeg frames → matugen).
+   - AI settings: remove built-in agent UI, add gear for API key + endpoint
+     URL (OpenAI-compatible), store locally 600.
+   - Discord tray missing (Steam appears): investigate SNI/AppIndicator vs
+     Vesktop; do not assume it is Panacea's fault.
+
+## Git
+```bash
+git add -A
+git commit -m "..."
+git push origin umbriel
+git push origin umbriel:main
+```
+The user wants changes pushed immediately. Do not force-push. Do not edit the
+upstream README unless asked; `AGENT.md`/`UMBRIEL.md` are the working docs.
+
+## User preferences
+- Russian UI, Pixel Android 17 M3E look, dynamic wallpaper colours.
+- Keep Panacea's mechanics; restyle only.
+- Never touch the Umbriel keybind config.
+- Screenshots are welcome; the user may be on a phone with the monitor dimmed
+  (wlsunset), so `grim` output is unaffected by gamma and looks normal.
