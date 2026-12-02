@@ -43,6 +43,12 @@ Item {
     property bool whReady: false
     property string whError: ""
     property string whActiveId: ""
+    // Онлайн-лента живых обоев: адрес лежит в cfg, а здесь — только
+    // состояние разговора со скриптом, чтобы кнопка не запускала второй
+    // загрузчик и было что показать под полем.
+    property bool   feedBusy: false
+    property string feedStatus: ""
+    property bool   feedError: false
     // Накопитель колеса: мышь и тачпад сыплют десятками мелких событий, и по
     // одной карточке на каждое лента пролетала мимо. Шагаем, только когда
     // накопилось на щелчок (120 единиц), и не чаще одного шага за паузу.
@@ -169,6 +175,9 @@ Item {
         view.reload(isLive);
         view.target = 0;
         if (isLive) liveWarmDelay.restart();
+        if (isLive && view.sys.cfg.liveFeedAuto
+                && String(view.sys.cfg.liveFeedUrl).length)
+            feedAutoDelay.restart();
     }
     onSourceChanged: {
         view.userScrolled = false;
@@ -219,6 +228,49 @@ Item {
         id: liveWarmDelay
         interval: 700
         onTriggered: pLiveWarm.running = true
+    }
+
+    // Онлайн-лента. Скрипт сам читает liveFeedUrl из settings.json, качает
+    // видео в папку живых обоев и пишет манифест — оболочке остаётся
+    // перечитать список. Поэтому после успеха карусель остаётся на «живых».
+    Process {
+        id: pFeed
+        command: ["bash", view.sys.liveWallScript, "feed"]
+        property string outText: ""
+        property string errText: ""
+        stdout: StdioCollector { onStreamFinished: pFeed.outText = text.trim() }
+        stderr: StdioCollector { onStreamFinished: pFeed.errText = text.trim() }
+        onRunningChanged: view.feedBusy = running
+        onExited: (code, status) => {
+            var lines = pFeed.outText.split("\n").filter(function(s) { return s.length > 0; });
+            if (code === 0) {
+                view.feedError = false;
+                view.feedStatus = lines.length ? lines[lines.length - 1]
+                                               : view.sys.tr("Лента обновлена");
+                view.sys.refreshLiveWalls();
+                liveWarmDelay.restart();
+            } else {
+                var errs = pFeed.errText.split("\n").filter(function(s) { return s.length > 0; });
+                view.feedError = true;
+                view.feedStatus = errs.length ? errs[0]
+                                              : view.sys.tr("Не удалось обновить ленту");
+            }
+            pFeed.outText = "";
+            pFeed.errText = "";
+        }
+    }
+    function updateFeed() {
+        if (pFeed.running) return;
+        view.feedStatus = view.sys.tr("Загрузка…");
+        view.feedError = false;
+        pFeed.outText = "";
+        pFeed.errText = "";
+        pFeed.running = true;
+    }
+    Timer {
+        id: feedAutoDelay
+        interval: 400
+        onTriggered: if (view.live && view.sys.cfg.liveFeedAuto) view.updateFeed()
     }
 
     // ------------------------------------------------------------- Wallhaven
@@ -859,6 +911,115 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ------------------------------------------------------------ лента
+    // Поле адреса и кнопка обновления — только на вкладке «Живые обои».
+    // Сам список остаётся каруселью: после загрузки скрипт кладёт видео в
+    // ту же папку, и sys.refreshLiveWalls() достраивает карточки.
+    ColumnLayout {
+        id: feedPanel
+        visible: view.live
+        opacity: view.open ? 1 : 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.round(view.height * 0.08) + 50
+        spacing: 6
+        Behavior on opacity { NumberAnimation { duration: view.sys.animMs } }
+
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            spacing: 8
+
+            Rectangle {
+                id: feedBox
+                Layout.preferredWidth: Math.round(Math.min(520, view.width * 0.42))
+                Layout.preferredHeight: 36
+                radius: 12
+                color: Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1
+                border.color: feedInput.activeFocus ? view.sys.colOn : view.sys.colLine
+                Behavior on border.color { ColorAnimation { duration: 160 } }
+
+                TextInput {
+                    id: feedInput
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: Text.AlignVCenter
+                    clip: true
+                    selectByMouse: true
+                    selectionColor: view.sys.colOn
+                    color: view.sys.colFg
+                    text: view.sys.cfg.liveFeedUrl
+                    font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 2 }
+                    onEditingFinished: {
+                        view.sys.cfg.liveFeedUrl = feedInput.text.trim();
+                        view.sys.saveCfg();
+                    }
+                    // Enter в поле — то же, что кнопка: адрес уже сохранён.
+                    onAccepted: {
+                        view.sys.cfg.liveFeedUrl = feedInput.text.trim();
+                        view.sys.saveCfg();
+                        view.updateFeed();
+                    }
+
+                    Text {
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                        visible: feedInput.text.length === 0
+                        text: view.sys.tr("Адрес JSON-ленты с видео")
+                        color: view.sys.colMuted
+                        elide: Text.ElideRight
+                        font: feedInput.font
+                    }
+                }
+            }
+
+            Rectangle {
+                id: feedBtn
+                Layout.preferredWidth: Math.max(112, feedBtnTxt.implicitWidth + 26)
+                Layout.preferredHeight: 36
+                radius: 12
+                enabled: !view.feedBusy
+                opacity: enabled ? 1 : 0.55
+                color: feedBtnMa.containsMouse && enabled
+                       ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.06)
+                border.width: 1
+                border.color: feedBtnMa.containsMouse && enabled
+                              ? view.sys.colOn : view.sys.colLine
+                Behavior on color { ColorAnimation { duration: 160 } }
+                Behavior on border.color { ColorAnimation { duration: 160 } }
+                Behavior on opacity { NumberAnimation { duration: view.sys.animFade } }
+
+                Text {
+                    id: feedBtnTxt
+                    anchors.centerIn: parent
+                    text: view.feedBusy ? view.sys.tr("Обновляю…")
+                                        : view.sys.tr("Обновить")
+                    color: view.sys.colFg
+                    font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 3 }
+                }
+                MouseArea {
+                    id: feedBtnMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: feedBtn.enabled
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: view.updateFeed()
+                }
+            }
+        }
+
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: feedBox.width + 120
+            visible: text.length > 0
+            text: view.feedStatus
+            color: view.feedError ? view.sys.colCrit : view.sys.colMuted
+            elide: Text.ElideRight
+            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 3 }
         }
     }
 

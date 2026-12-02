@@ -147,7 +147,10 @@ rounded cards, coloured icon circles, pill search, expressive toggles/sliders).
    - Wallhaven wallpaper browser — done: default source, random SFW list,
      local tab, downloads via `panacea/scripts/wallhaven.sh`, matugen recolor.
      Filters and API key/NSFW are later.
-   - Live wallpaper online aggregator (mpvpaper/ffmpeg frames → matugen).
+   - Live wallpaper online feed — done: `cfg.liveFeedUrl`/`liveFeedAuto`,
+  `live_wallpaper.sh feed|refresh`, JSON feed validation, atomic downloads,
+  `.feed.json` manifest, mpvpaper. Feed URL is user-supplied; no scraping.
+
    - AI settings: remove built-in agent UI, add gear for API key + endpoint
      URL (OpenAI-compatible), store locally 600.
    - Discord tray missing (Steam appears): investigate SNI/AppIndicator vs

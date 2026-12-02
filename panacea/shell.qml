@@ -242,6 +242,13 @@ PanelWindow {
             // сам foot настройки оболочки не читает.
             property real   termAlpha: 0.90
 
+            // Онлайн-лента живых обоев: адрес JSON со списком видео.
+            // Пусто — лента выключена; сеть без адреса не трогаем.
+            property string liveFeedUrl: ""
+            // Обновлять ленту при открытии вкладки «Живые обои». По
+            // умолчанию нет: качать из сети — только по кнопке.
+            property bool   liveFeedAuto: false
+
             // сочетания; пересобираются в lua/binds_data.lua
             property string bind_pillLauncher: "SUPER + A"
             property string bind_launchpad: "SUPER + G"
@@ -464,6 +471,7 @@ PanelWindow {
         widgetMusic: true,
         widgetScratchpad: true,
         termAlpha: 0.90,
+        liveFeedUrl: "", liveFeedAuto: false,
         uiSounds: true
     })
 
