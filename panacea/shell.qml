@@ -107,7 +107,7 @@ PanelWindow {
             // Полный отказ от анимаций: все длительности считаются нулевыми.
             property string vpnPreferredClient: ""
             property string vpnPreferred: ""
-            property bool   mascotEnabled: true
+            property bool   mascotEnabled: false
             property bool   reduceMotion: false
             property int    animMove: 230      // размер и положение, мс
             property int    animFade: 200      // прозрачность и цвет, мс
@@ -445,6 +445,7 @@ PanelWindow {
     readonly property var defaultCfg: ({
         fontFam: "JetBrainsMono Nerd Font", fontBody: "Google Sans Flex",
         fontDisplay: "Google Sans Flex", fontSize: 15, iconSize: 17,
+        mascotEnabled: false,
         colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
         spacingUnit: 8, smallRadius: 10,
         pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillExpandOnClick: false, pillOverlay: true,
@@ -1494,8 +1495,6 @@ PanelWindow {
     readonly property var themes: Themes.list
     function themeOf(id) { return Themes.of(id); }
     readonly property var theme: themeOf(cfg.themeId)
-    // Флаг на облик Nothing. Для обратной совместимости с дочерними элементами
-    readonly property bool themeNothing: true
 
     // Живая палитра от adaptive-colors.py: цвета текущих обоев лежат в кэше,
     // и остров перекрашивается на месте. Раньше ради этого перезапускали всю
@@ -6566,15 +6565,6 @@ PanelWindow {
                 Behavior on anchors.horizontalCenterOffset { enabled: !root.expanded && capsule.height <= root.pillH + 2; NumberAnimation { duration: root.animMs; easing.type: Easing.InOutCubic } }
                 value: root.timeText
                 size: root.dotHClock
-                // Жирность у точечной цифры — это плотность точек, а не
-                // толщина линии: рисовать нечем, кроме них. Просвет ужат до
-                // десятой доли, точки почти смыкаются, и цифра читается
-                // плотной и ярко-белой.
-                //
-                // Так она догоняет по насыщенности крупные часы в панели, не
-                // вырастая следом за ними: там та же цифра вдвое выше, и
-                // яркой она выглядит просто из-за размера.
-                gapRatio: 0.1
                 color: root.colFg
             }
 
