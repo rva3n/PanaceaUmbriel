@@ -53,6 +53,7 @@ PanelWindow {
             // себя, окна получают весь экран. Возвращается наведением на
             // узкую полоску у самого края.
             property bool   pillAutoHide: false
+            property bool   pillExpandOnClick: false
             // Режим оверлея: остров парит поверх окон без резервирования полосы
             property bool   pillOverlay: true
             // Остров виден при раскрытии (панель открывается отдельной плавающей карточкой)

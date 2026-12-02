@@ -16,6 +16,14 @@ RowLayout {
     Layout.fillWidth: true
     spacing: 12
 
+    TapHandler {
+        acceptedButtons: Qt.LeftButton
+        onTapped: row.toggled(!row.on)
+    }
+    HoverHandler {
+        cursorShape: Qt.PointingHandCursor
+    }
+
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 2
@@ -61,10 +69,5 @@ RowLayout {
             Behavior on color { ColorAnimation { duration: row.sys.animFade } }
         }
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: row.toggled(!row.on)
-        }
     }
 }

@@ -34,6 +34,29 @@ FocusScope {
     readonly property real monW: mon ? mon.width : 1920
     readonly property real monH: mon ? mon.height : 1080
 
+    // Какие приложения живут на столе: уникальные app_id из toplevels.
+    function appsOn(wsId) {
+        var out = [], seen = {};
+        var ts = view.sys.overviewToplevels || [];
+        for (var i = 0; i < ts.length; i++) {
+            var g = ts[i] && ts[i].geo;
+            if (!g || g.ws !== wsId) continue;
+            var cls = String(g.cls || "");
+            if (!cls || seen[cls]) continue;
+            seen[cls] = 1;
+            out.push(cls);
+        }
+        return out;
+    }
+
+    // app_id -> иконка из desktop-файла; если нет — сам app_id.
+    function appIconFor(cls) {
+        var entry = null;
+        try { entry = DesktopEntries.byId ? DesktopEntries.byId(cls) : null; } catch (e) {}
+        var icon = entry && entry.icon ? entry.icon : cls;
+        return icon ? Quickshell.iconPath(icon, true) : "";
+    }
+
     // Столы по порядку номеров. Пустые тоже показываем: на них переходят
     // не реже, чем на занятые. Compositor отдаёт единый вид для всех
     // компоновщиков; спецстолы (отрицательные) отсеиваем.
@@ -229,6 +252,39 @@ FocusScope {
                         }
                     }
 
+                    }
+
+                    // ------------------------------- приложения стола
+                    Row {
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 8
+                        spacing: 4
+                        readonly property var apps: view.appsOn(card.modelData.id)
+                        visible: apps.length > 0
+
+                        Repeater {
+                            model: parent.apps.slice(0, 6)
+
+                            Rectangle {
+                                required property string modelData
+                                width: 22; height: 22; radius: 11
+                                color: view.sys.colSurfaceHighest
+                                border.color: view.sys.colOutlineVariant
+                                border.width: 1
+
+                                Image {
+                                    anchors.fill: parent
+                                    anchors.margins: 3
+                                    source: view.appIconFor(modelData)
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    sourceSize.width: 32
+                                    sourceSize.height: 32
+                                    visible: status === Image.Ready
+                                }
+                            }
+                        }
                     }
 
                     // ------------------------------------------ подпись
