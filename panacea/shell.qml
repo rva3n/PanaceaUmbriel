@@ -735,7 +735,9 @@ PanelWindow {
     // терракотовым кружком аватара и таким же кружком загрузки.
     //
     // Пишем не один акцент, а всю четвёрку: у Nothing своя не только
-    // выделяющая краска, но и текст с фоном.
+    // выделяющая краска, но и текст с фоном. Роли M3: primary/on_surface/
+    // on_surface_variant/surface — экран входа должен совпадать с оболочкой,
+    // а не только по акценту.
     Process {
         id: pGreeterTheme
         command: ["sh", "-c",
@@ -749,7 +751,8 @@ PanelWindow {
             "&& chmod 644 \"$d/accent.qml\"",
             "_",
             String(root.colOn), String(root.colFg),
-            String(root.colMuted), String(root.colBg)]
+            String(root.palColor("on_surface_variant", root.colMuted)),
+            String(root.colBg)]
     }
     // Прозрачность терминала — правилом компоновщика, а не alpha в foot.ini.
     //
@@ -879,9 +882,12 @@ PanelWindow {
         pTermTheme.running = true;
     }
 
-    function syncGreeterTheme() {
+    function refreshGreeterTheme() {
         pGreeterTheme.running = false;
         pGreeterTheme.running = true;
+    }
+    function syncGreeterTheme() {
+        root.refreshGreeterTheme();
     }
     onThemeChanged: {
         root.syncGreeterTheme();
@@ -1500,7 +1506,13 @@ PanelWindow {
     function readAdaptivePal() {
         var d = {};
         try { d = JSON.parse(String(adaptivePalFile.text() || "{}")); } catch (e) { d = {}; }
-        root.adaptivePal = (d && typeof d === "object") ? d : ({});
+        var next = (d && typeof d === "object") ? d : ({});
+        var changed = JSON.stringify(next) !== JSON.stringify(root.adaptivePal);
+        root.adaptivePal = next;
+        // Экран входа не читает наш кэш: палитру ему отдаём отдельным
+        // файлом. Раньше это случалось только при смене темы в настройках,
+        // и после смены обоев SDDM оставался на старых цветах.
+        if (changed) root.refreshGreeterTheme();
     }
     function reloadAdaptivePal() { adaptivePalFile.reload(); }
     // Только полноценные #rrggbb / #rrggbbaa: пустая строка или обрезанный

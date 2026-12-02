@@ -66,18 +66,69 @@ ShellRoot {
     // Тема читается из settings.json тем же разбором, что и язык, а таблица
     // цветов общая — Themes.js. Держать здесь свою копию нельзя: она
     // разошлась бы с оболочкой на первой же правке палитры.
+    //
+    // Основной источник цвета — палитра M3 из обоев, тот же palette.json,
+    // что читает оболочка: lock.sh запускается от того же пользователя, и
+    // кэш ему доступен. Themes.js остаётся запасом на случай, если файла
+    // ещё нет или он битый. Так экран блокировки перестал быть белым на
+    // цветных обоях.
+    FileView {
+        id: palFile
+        path: Quickshell.env("HOME") + "/.cache/panacea/palette.json"
+        // цвет нужен в первом же кадре, наблюдатель здесь ни к чему:
+        // обои на экране блокировки не меняются
+        blockLoading: true
+        printErrors: false
+    }
+
     property string themeId: "nothing"
     readonly property var theme: Themes.of(root.themeId)
     property color cfgOn: "#ffffff"
-    readonly property color accent: root.theme.on
-    readonly property color colFg:   root.theme.fg
-    readonly property color colCrit: root.theme.crit
+    property var pal: root.readPal()
+
+    // Разбор вынесен в функцию: битый файл не должен ронять экран
+    // блокировки, а blockLoading уже отдал текст к этому моменту.
+    function readPal() {
+        try { return JSON.parse(palFile.text() || "{}") || ({}); }
+        catch (e) { return ({}); }
+    }
+    // Только полноценные #rrggbb / #rrggbbaa: пустая строка или обрезанный
+    // файл не должны превращать палитру в прозрачный чёрный.
+    function palColor(key, fallback) {
+        var v = (root.pal && typeof root.pal === "object") ? root.pal[key] : "";
+        return (typeof v === "string" && /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(v))
+               ? v : fallback;
+    }
+    function withAlpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a); }
+
+    readonly property bool hasPal: root.palColor("surface", "").length > 0
+    readonly property color accent:        root.palColor("primary", root.theme.on)
+    readonly property color colFg:         root.palColor("on_surface", root.theme.fg)
+    readonly property color colCrit:       root.palColor("error", root.theme.crit)
     // Фон нужен для надписей поверх залитого акцентом: на светлом акценте
     // белым по белому не видно ничего, а у темы Nothing он как раз белый.
-    readonly property color colBg:   root.theme.bg
+    readonly property color colBg:         root.palColor("surface", root.theme.bg)
+    readonly property color colOnPrimary:  root.palColor("on_primary", root.theme.bg)
+    readonly property color colMuted:      root.palColor("on_surface_variant", root.theme.fg)
+    readonly property color colSurfaceHigh: root.palColor("surface_container_high", root.theme.fg)
+    readonly property color colOutline:    root.palColor("outline", root.theme.fg)
+
+    // Матовый круг за замком и капсула ввода: на палитре — роли M3, без неё —
+    // прежние доли белого, чтобы экран не почернел от отсутствия файла.
+    readonly property color colKnob: root.hasPal
+        ? root.withAlpha(root.colSurfaceHigh, 0.85)
+        : root.withAlpha(root.colFg, 0.08)
+    readonly property color colKnobBorder: root.hasPal
+        ? root.withAlpha(root.colOutline, 0.45)
+        : root.withAlpha(root.colFg, 0.16)
+    readonly property color colCapsule: root.withAlpha(root.colBg, 0.92)
+    readonly property color colCapsuleBorder: root.hasPal
+        ? root.withAlpha(root.colOutline, 0.45)
+        : root.withAlpha(root.colFg, 0.14)
+
     function fgOn(c) {
         return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) > 0.6
-               ? root.colBg : "#ffffff";
+               ? root.colBg : root.colOnPrimary;
     }
 
     // ------------------------------------------------------------------ язык
@@ -271,8 +322,8 @@ ShellRoot {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 96; height: 96; radius: 48
-                        color: Qt.rgba(1, 1, 1, 0.08)
-                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        color: root.colKnob
+                        border.color: root.colKnobBorder
                         border.width: 1
                         opacity: root.authMode ? 0 : 1
                         scale: root.authMode ? 0.9 : 1
@@ -283,7 +334,7 @@ ShellRoot {
                         Text {
                             anchors.centerIn: parent
                             text: String.fromCodePoint(0xF033E)
-                            color: "#ffffff"
+                            color: root.colFg
                             font { family: root.fontFam; pixelSize: 40 }
                         }
                     }
@@ -291,13 +342,13 @@ ShellRoot {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.timeText
-                        color: "#ffffff"
+                        color: root.colFg
                         font { family: root.fontFam; pixelSize: 84; bold: true }
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.dateText
-                        color: Qt.rgba(1, 1, 1, 0.55)
+                        color: root.withAlpha(root.colMuted, 0.55)
                         font { family: root.fontFam; pixelSize: 17 }
                     }
 
@@ -307,7 +358,7 @@ ShellRoot {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: text.length > 0
                         text: root.cfg ? root.cfg.lockHint : ""
-                        color: Qt.rgba(1, 1, 1, 0.50)
+                        color: root.withAlpha(root.colMuted, 0.50)
                         font { family: root.fontFam; pixelSize: 14 }
                     }
 
@@ -315,7 +366,7 @@ ShellRoot {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: root.tr("Нажмите Enter")
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        color: root.withAlpha(root.colMuted, 0.40)
                         opacity: root.authMode ? 0 : 1
                         visible: opacity > 0.01
                         font { family: root.fontFam; pixelSize: 13; letterSpacing: 1 }
@@ -369,11 +420,11 @@ ShellRoot {
                         id: capsule
                         anchors.fill: parent
                         radius: height / 2
-                        color: Qt.rgba(0.04, 0.04, 0.05, 0.92)
+                        color: root.colCapsule
                         border.width: 1
                         border.color: root.errorText.length
-                                      ? Qt.rgba(0.94, 0.27, 0.27, 0.75)
-                                      : Qt.rgba(1, 1, 1, 0.14)
+                                      ? root.withAlpha(root.colCrit, 0.75)
+                                      : root.colCapsuleBorder
                         Behavior on border.color { ColorAnimation { duration: 200 } }
 
                         Row {
@@ -416,7 +467,7 @@ ShellRoot {
                                     model: Math.min(root.password.length, 16)
                                     Rectangle {
                                         width: 9; height: 9; radius: 5
-                                        color: "#ffffff"
+                                        color: root.colFg
                                         opacity: 0.9
                                         // каждая точка появляется с отскоком
                                         scale: 0
@@ -433,7 +484,7 @@ ShellRoot {
                                     visible: root.password.length === 0
                                     text: root.errorText.length ? root.errorText : root.tr("Пароль")
                                     color: root.errorText.length
-                                           ? root.colCrit : Qt.rgba(1, 1, 1, 0.35)
+                                           ? root.colCrit : root.withAlpha(root.colMuted, 0.35)
                                     font { family: root.fontFam; pixelSize: 14 }
                                 }
                             }
@@ -446,7 +497,7 @@ ShellRoot {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: island.y + island.height + 16
                     text: root.nick
-                    color: Qt.rgba(1, 1, 1, 0.55)
+                    color: root.withAlpha(root.colMuted, 0.55)
                     opacity: root.authMode ? 1 : 0
                     visible: opacity > 0.01
                     font { family: root.fontFam; pixelSize: 14; letterSpacing: 1 }
