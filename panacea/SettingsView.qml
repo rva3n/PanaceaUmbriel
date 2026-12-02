@@ -228,6 +228,7 @@ Item {
                     clip: true
                     selectByMouse: true
                     selectionColor: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.4)
+                    selectedTextColor: view.sys.colFg
                     font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 2 }
                     onTextChanged: view.query = text
                     // Enter открывает первый подошедший раздел

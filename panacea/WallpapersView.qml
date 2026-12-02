@@ -950,7 +950,8 @@ Item {
                     verticalAlignment: Text.AlignVCenter
                     clip: true
                     selectByMouse: true
-                    selectionColor: view.sys.colOn
+                    selectionColor: view.sys.colPrimary
+                    selectedTextColor: view.sys.colOnPrimary
                     color: view.sys.colFg
                     text: view.sys.cfg.liveFeedUrl
                     font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 2 }

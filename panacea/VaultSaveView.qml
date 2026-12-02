@@ -86,6 +86,8 @@ FocusScope {
                 echoMode: TextInput.Password
                 passwordCharacter: "•"
                 color: view.sys.colFg
+                selectionColor: view.sys.colPrimary
+                selectedTextColor: view.sys.colOnPrimary
                 selectByMouse: true
                 enabled: !view.sys.vaultBusy
                 font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 1 }
@@ -128,6 +130,8 @@ FocusScope {
                     anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
                     color: view.sys.colFg
+                    selectionColor: view.sys.colPrimary
+                    selectedTextColor: view.sys.colOnPrimary
                     selectByMouse: true
                     text: view.prompt ? String(view.prompt.label || "") : ""
                     font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
@@ -156,6 +160,8 @@ FocusScope {
                     anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
                     color: view.sys.colFg
+                    selectionColor: view.sys.colPrimary
+                    selectedTextColor: view.sys.colOnPrimary
                     selectByMouse: true
                     font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
                     onAccepted: view.save()

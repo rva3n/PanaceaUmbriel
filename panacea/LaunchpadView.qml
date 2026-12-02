@@ -916,6 +916,7 @@ FocusScope {
                 focus: true
                 color: view.sys.colFg
                 selectionColor: view.sys.colPrimary
+                selectedTextColor: view.sys.colOnPrimary
                 clip: true
                 font { family: view.sys.fontBody; pixelSize: 13 }
                 onTextChanged: view.query = text
@@ -1120,6 +1121,7 @@ FocusScope {
                 horizontalAlignment: TextInput.AlignHCenter
                 color: view.sys.colFg
                 selectionColor: view.sys.colPrimary
+                selectedTextColor: view.sys.colOnPrimary
                 font { family: view.sys.fontDisplay; pixelSize: 22; bold: true }
                 readOnly: !view.renaming
                 text: view.folder ? view.folder.name : ""

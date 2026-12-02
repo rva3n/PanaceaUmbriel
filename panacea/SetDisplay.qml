@@ -50,6 +50,8 @@ ColumnLayout {
                 anchors.rightMargin: 12
                 verticalAlignment: TextInput.AlignVCenter
                 color: tf.sys.colFg
+                selectionColor: tf.sys.colPrimary
+                selectedTextColor: tf.sys.colOnPrimary
                 clip: true
                 selectByMouse: true
                 text: tf.value

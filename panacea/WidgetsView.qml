@@ -1028,7 +1028,7 @@ Item {
                             textFormat: TextEdit.PlainText
                             selectByMouse: true
                             selectionColor: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.4)
-                            selectedTextColor: "#ffffff"
+                            selectedTextColor: view.sys.colFg
                             color: view.sys ? view.sys.colFg : "#ffffff"
                             font {
                                 family: view.sys ? view.sys.fontFam : "monospace"

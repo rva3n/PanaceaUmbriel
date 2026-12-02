@@ -46,7 +46,8 @@ ColumnLayout {
             font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 2 }
             leftPadding: 12; rightPadding: 12; topPadding: 9; bottomPadding: 9
             selectByMouse: true
-            selectionColor: page.sys.colOn
+            selectionColor: page.sys.colPrimary
+            selectedTextColor: page.sys.colOnPrimary
             // без своего фона стиль Qt рисует белое поле, и белый текст на нём
             // не виден вовсе
             background: Rectangle {
@@ -67,7 +68,8 @@ ColumnLayout {
             font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 2 }
             leftPadding: 12; rightPadding: 12; topPadding: 9; bottomPadding: 9
             selectByMouse: true
-            selectionColor: page.sys.colOn
+            selectionColor: page.sys.colPrimary
+            selectedTextColor: page.sys.colOnPrimary
             // без своего фона стиль Qt рисует белое поле, и белый текст на нём
             // не виден вовсе
             background: Rectangle {
@@ -88,7 +90,8 @@ ColumnLayout {
             font { family: page.sys.fontBody; pixelSize: page.sys.fontSize - 2 }
             leftPadding: 12; rightPadding: 12; topPadding: 9; bottomPadding: 9
             selectByMouse: true
-            selectionColor: page.sys.colOn
+            selectionColor: page.sys.colPrimary
+            selectedTextColor: page.sys.colOnPrimary
             // без своего фона стиль Qt рисует белое поле, и белый текст на нём
             // не виден вовсе
             background: Rectangle {

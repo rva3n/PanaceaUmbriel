@@ -151,6 +151,8 @@ Item {
                         TextEdit {
                             id: input; width: inputScroll.width; y: Math.max(0, (inputScroll.height - contentHeight) / 2); height: contentHeight
                             color: view.sys.colFg; font { family: view.sys.fontBody; pixelSize: 13 }
+                            selectionColor: view.sys.colPrimary
+                            selectedTextColor: view.sys.colOnPrimary
                             wrapMode: TextEdit.Wrap; selectByMouse: true
                             onCursorRectangleChanged: {
                                 if (cursorRectangle.y + cursorRectangle.height > inputScroll.contentY + inputScroll.height) inputScroll.contentY = cursorRectangle.y + cursorRectangle.height - inputScroll.height;

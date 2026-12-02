@@ -60,6 +60,8 @@ FocusScope {
             anchors.rightMargin: 10
             verticalAlignment: TextInput.AlignVCenter
             color: view.sys.colFg
+            selectionColor: view.sys.colPrimary
+            selectedTextColor: view.sys.colOnPrimary
             selectByMouse: true
             echoMode: fld.secret && !fin.activeFocus ? TextInput.Password : TextInput.Normal
             passwordCharacter: "•"
@@ -168,6 +170,8 @@ FocusScope {
                     echoMode: TextInput.Password
                     passwordCharacter: "•"
                     color: view.sys.colFg
+                    selectionColor: view.sys.colPrimary
+                    selectedTextColor: view.sys.colOnPrimary
                     selectByMouse: true
                     enabled: !view.sys.vaultBusy
                     font { family: view.sys.fontFam; pixelSize: view.sys.fontSize }
@@ -229,6 +233,8 @@ FocusScope {
                     anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
                     color: view.sys.colFg
+                    selectionColor: view.sys.colPrimary
+                    selectedTextColor: view.sys.colOnPrimary
                     selectByMouse: true
                     font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
                     onTextChanged: { view.query = text; view.sys.touchVault(); }

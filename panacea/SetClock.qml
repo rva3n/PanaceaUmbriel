@@ -182,6 +182,8 @@ ColumnLayout {
                     anchors.rightMargin: 12
                     verticalAlignment: Text.AlignVCenter
                     color: page.sys.colFg
+                    selectionColor: page.sys.colPrimary
+                    selectedTextColor: page.sys.colOnPrimary
                     clip: true
                     selectByMouse: true
                     text: page.draft

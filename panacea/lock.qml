@@ -511,6 +511,8 @@ ShellRoot {
                     width: 1; height: 1
                     opacity: 0
                     echoMode: TextInput.Password
+                    selectionColor: root.accent
+                    selectedTextColor: root.colOnPrimary
                     activeFocusOnPress: false
 
                     Component.onCompleted: forceActiveFocus()
