@@ -89,7 +89,7 @@ Item {
         if (s.indexOf("spotify") >= 0) return String.fromCodePoint(0xF1BC);  // 
         if (s.indexOf("firefox") >= 0) return String.fromCodePoint(0xF269);  // 
         if (s.indexOf("chrome") >= 0 || s.indexOf("chromium") >= 0 || s.indexOf("brave") >= 0 || s.indexOf("zen") >= 0) return String.fromCodePoint(0xF268); // 
-        if (s.indexOf("discord") >= 0 || s.indexOf("vesktop") >= 0 || s.indexOf("webcord") >= 0) return String.fromCodePoint(0xF392); // 
+        if (s.indexOf("discord") >= 0 || s.indexOf("vesktop") >= 0 || s.indexOf("webcord") >= 0) return String.fromCodePoint(0xF066F); // md-discord
         if (s.indexOf("steam") >= 0) return String.fromCodePoint(0xF1B6);    // 
         if (s.indexOf("vlc") >= 0 || s.indexOf("mpv") >= 0 || s.indexOf("video") >= 0 || s.indexOf("player") >= 0 || s.indexOf("music") >= 0) return String.fromCodePoint(0xF144); // 
         if (s.indexOf("game") >= 0 || s.indexOf("retroarch") >= 0 || s.indexOf("wine") >= 0 || s.indexOf("lutris") >= 0) return String.fromCodePoint(0xF11B); // 
