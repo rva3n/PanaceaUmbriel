@@ -891,19 +891,20 @@ FocusScope {
             anchors.topMargin: Math.max(36, parent.height * 0.06)
             width: 280
             height: 36
-            radius: 11
-            color: Qt.rgba(1, 1, 1, 0.12)
-            border.color: Qt.rgba(1, 1, 1, search.activeFocus ? 0.26 : 0.14)
+            radius: height / 2
+            color: view.sys.colSurfaceHigh
+            border.color: search.activeFocus ? view.sys.colPrimary : view.sys.colOutline
             border.width: 1
+            Behavior on border.color { ColorAnimation { duration: 150 } }
 
             Text {
                 id: lens
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
-                text: ""
-                color: Qt.rgba(1, 1, 1, 0.6)
-                font { family: view.sys.fontFam; pixelSize: 13 }
+                text: String.fromCodePoint(0xF0349)
+                color: view.sys.colOnSurfaceVariant
+                font { family: view.sys.fontFam; pixelSize: 14 }
             }
             TextInput {
                 id: search
@@ -913,17 +914,17 @@ FocusScope {
                 anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 focus: true
-                color: "#ffffff"
-                selectionColor: view.sys.colOn
+                color: view.sys.colFg
+                selectionColor: view.sys.colPrimary
                 clip: true
-                font { family: view.sys.fontFam; pixelSize: 13 }
+                font { family: view.sys.fontBody; pixelSize: 13 }
                 onTextChanged: view.query = text
 
                 Text {
                     anchors.fill: parent
                     visible: !search.text.length
                     text: view.sys.tr("Поиск")
-                    color: Qt.rgba(1, 1, 1, 0.5)
+                    color: view.sys.colOnSurfaceVariant
                     font: search.font
                     verticalAlignment: Text.AlignVCenter
                 }
@@ -1053,7 +1054,8 @@ FocusScope {
                     // текущая точка вытягивается в пилюлю и плавно едет за жестом
                     readonly property real near: Math.max(0, 1 - Math.abs(index - view.shownPos))
                     width: 8 + 14 * near; height: 8; radius: 4
-                    color: Qt.rgba(1, 1, 1, 0.35 + 0.6 * near)
+                    color: Qt.rgba(view.sys.colOnSurfaceVariant.r, view.sys.colOnSurfaceVariant.g,
+                                   view.sys.colOnSurfaceVariant.b, 0.35 + 0.6 * near)
                     MouseArea {
                         anchors.fill: parent
                         anchors.margins: -6
@@ -1068,8 +1070,8 @@ FocusScope {
             anchors.centerIn: parent
             visible: view.searching && view.results.length === 0
             text: view.sys.tr("Ничего не найдено")
-            color: Qt.rgba(1, 1, 1, 0.6)
-            font { family: view.sys.fontFam; pixelSize: 15 }
+            color: view.sys.colOnSurfaceVariant
+            font { family: view.sys.fontBody; pixelSize: 15 }
         }
     }
 
@@ -1099,9 +1101,9 @@ FocusScope {
             anchors.centerIn: parent
             width: folderGrid.fcols * view.cellW + 56
             height: Math.min(parent.height * 0.72, folderName.height + 40 + folderGrid.frows * view.cellH + 28)
-            radius: 30
-            color: Qt.rgba(1, 1, 1, 0.10)
-            border.color: Qt.rgba(1, 1, 1, 0.18)
+            radius: 24
+            color: view.sys.colSurfaceHigh
+            border.color: view.sys.colOutlineVariant
             border.width: 1
             scale: view.folder ? 1 : 0.85
             Behavior on scale { NumberAnimation { duration: view.sys.animMs; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
@@ -1116,8 +1118,8 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: parent.width - 60
                 horizontalAlignment: TextInput.AlignHCenter
-                color: "#ffffff"
-                selectionColor: view.sys.colOn
+                color: view.sys.colFg
+                selectionColor: view.sys.colPrimary
                 font { family: view.sys.fontDisplay; pixelSize: 22; bold: true }
                 readOnly: !view.renaming
                 text: view.folder ? view.folder.name : ""
@@ -1247,7 +1249,9 @@ FocusScope {
             width: tile.v.iconSize + 16
             height: tile.v.iconSize + 16
             radius: tile.v.iconSize * 0.3
-            color: Qt.rgba(1, 1, 1, tile.selected ? 0.20 : (tileMa.containsMouse && !tile.v.dragging ? 0.08 : 0))
+            color: tile.selected ? tile.v.sys.colPrimaryContainer
+                 : (tileMa.containsMouse && !tile.v.dragging ? tile.v.sys.colSurfaceHighest
+                                                            : "transparent")
             Behavior on color { ColorAnimation { duration: 120 } }
         }
 
@@ -1274,8 +1278,9 @@ FocusScope {
                 anchors.fill: parent
                 visible: tile.isFolder
                 radius: width * 0.24
-                color: Qt.rgba(1, 1, 1, tile.isMergeTarget && tile.v.mergeArmed ? 0.34 : 0.22)
-                border.color: Qt.rgba(1, 1, 1, 0.20)
+                color: tile.isMergeTarget && tile.v.mergeArmed
+                       ? tile.v.sys.colPrimaryContainer : tile.v.sys.colSurfaceHighest
+                border.color: tile.v.sys.colOutlineVariant
                 border.width: 1
 
                 Grid {
@@ -1301,7 +1306,7 @@ FocusScope {
                 visible: tile.isMergeTarget && !tile.isFolder
                 radius: width * 0.26
                 color: "transparent"
-                border.color: Qt.rgba(1, 1, 1, tile.v.mergeArmed ? 0.7 : 0.35)
+                border.color: tile.v.sys.colPrimary
                 border.width: 2
             }
         }
@@ -1313,12 +1318,12 @@ FocusScope {
             width: tile.v.cellW - 12
             horizontalAlignment: Text.AlignHCenter
             text: tile.entry ? (tile.entry.name || "") : ""
-            color: "#ffffff"
+            color: tile.v.sys.colFg
             elide: Text.ElideRight
             maximumLineCount: 1
             style: Text.Raised
             styleColor: Qt.rgba(0, 0, 0, 0.35)
-            font { family: tile.v.sys.fontFam; pixelSize: 12; bold: tile.selected }
+            font { family: tile.v.sys.fontBody; pixelSize: 12; bold: tile.selected }
         }
 
         MouseArea {
@@ -1385,11 +1390,11 @@ FocusScope {
             anchors.fill: parent
             visible: !img.visible
             radius: width * 0.24
-            color: Qt.rgba(1, 1, 1, 0.16)
+            color: ai.v ? ai.v.sys.colSurfaceHighest : "transparent"
             Text {
                 anchors.centerIn: parent
                 text: String(ai.app ? (ai.app.name || "?") : "?").charAt(0).toUpperCase()
-                color: "#ffffff"
+                color: ai.v ? ai.v.sys.colFg : "#ffffff"
                 font { family: (ai.v ? ai.v.sys.fontFam : "sans"); pixelSize: Math.max(8, ai.width * 0.42); bold: true }
             }
         }
@@ -1430,9 +1435,10 @@ FocusScope {
         z: 900
         width: 230
         height: menuCol.implicitHeight + 12
-        radius: 12
-        color: Qt.rgba(view.sys.colBg.r, view.sys.colBg.g, view.sys.colBg.b, 0.94)
-        border.color: Qt.rgba(1, 1, 1, 0.14)
+        radius: 20
+        color: Qt.rgba(view.sys.colSurfaceHigh.r, view.sys.colSurfaceHigh.g,
+                       view.sys.colSurfaceHigh.b, 0.97)
+        border.color: view.sys.colOutlineVariant
         border.width: 1
 
         function close() { visible = false; }
@@ -1484,8 +1490,8 @@ FocusScope {
                     required property var modelData
                     width: menuCol.width
                     height: 32
-                    radius: 8
-                    color: mItemMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                    radius: 12
+                    color: mItemMa.containsMouse ? view.sys.colSurfaceHighest : "transparent"
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
@@ -1495,7 +1501,7 @@ FocusScope {
                         elide: Text.ElideRight
                         text: deleg.modelData.label
                         color: view.sys.colFg
-                        font { family: view.sys.fontFam; pixelSize: 12 }
+                        font { family: view.sys.fontBody; pixelSize: 12 }
                     }
                     MouseArea {
                         id: mItemMa

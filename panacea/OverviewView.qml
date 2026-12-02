@@ -119,9 +119,9 @@ FocusScope {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: view.sys.tr("Рабочие столы")
-            color: Qt.rgba(1, 1, 1, 0.55)
+            color: view.sys.colOnSurfaceVariant
             font {
-                family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2
+                family: view.sys.fontDisplay; pixelSize: view.sys.fontSize - 1
                 bold: true; capitalization: Font.AllUppercase; letterSpacing: 2
             }
         }
@@ -146,11 +146,11 @@ FocusScope {
 
                     Layout.preferredWidth: view.cardW
                     Layout.preferredHeight: view.cardH
-                    radius: 16
-                    color: Qt.rgba(0.06, 0.06, 0.07, 0.92)
-                    border.color: card.picked ? view.sys.colOn
-                                : card.live ? Qt.rgba(1, 1, 1, 0.35)
-                                            : Qt.rgba(1, 1, 1, 0.12)
+                    radius: 24
+                    color: card.picked ? view.sys.colSurfaceHigh : view.sys.colSurfaceLow
+                    border.color: card.picked ? view.sys.colPrimaryContainer
+                                : card.live ? view.sys.colOutline
+                                            : view.sys.colOutlineVariant
                     border.width: card.picked ? 2 : 1
                     clip: true
                     Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -188,8 +188,8 @@ FocusScope {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: 6
-                                color: Qt.rgba(1, 1, 1, 0.05)
-                                border.color: Qt.rgba(1, 1, 1, 0.10)
+                                color: view.sys.colSurfaceHighest
+                                border.color: view.sys.colOutlineVariant
                                 border.width: 1
                                 clip: true
 
@@ -219,11 +219,11 @@ FocusScope {
                                     visible: parent.children.length > 0
                                              && !parent.children[0].hasContent
                                     text: String(win.geo.cls || "")
-                                    color: Qt.rgba(1, 1, 1, 0.45)
+                                    color: view.sys.colOnSurfaceVariant
                                     elide: Text.ElideRight
                                     width: parent.width - 12
                                     horizontalAlignment: Text.AlignHCenter
-                                    font { family: view.sys.fontFam; pixelSize: 11 }
+                                    font { family: view.sys.fontBody; pixelSize: 11 }
                                 }
                             }
                         }
@@ -239,19 +239,18 @@ FocusScope {
                         width: wsNum.implicitWidth + 18
                         height: 24
                         radius: 12
-                        color: card.picked
-                               ? Qt.rgba(view.sys.colOn.r, view.sys.colOn.g,
-                                         view.sys.colOn.b, 0.85)
-                               : Qt.rgba(0, 0, 0, 0.6)
+                        color: card.picked ? view.sys.colPrimaryContainer
+                                          : view.sys.colSurfaceHighest
                         Behavior on color { ColorAnimation { duration: 150 } }
 
                         Text {
                             id: wsNum
                             anchors.centerIn: parent
                             text: card.modelData.name
-                            color: "#ffffff"
+                            color: card.picked ? view.sys.colOnPrimaryContainer
+                                               : view.sys.colOnSurfaceVariant
                             font {
-                                family: view.sys.fontFam; pixelSize: 12
+                                family: view.sys.fontBody; pixelSize: 12
                                 bold: card.picked || card.live
                             }
                         }
@@ -281,8 +280,9 @@ FocusScope {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: view.sys.tr("Стрелки — выбрать · Enter — перейти · Esc — закрыть")
-            color: Qt.rgba(1, 1, 1, 0.30)
-            font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 4 }
+            color: Qt.rgba(view.sys.colOnSurfaceVariant.r, view.sys.colOnSurfaceVariant.g,
+                           view.sys.colOnSurfaceVariant.b, 0.7)
+            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 4 }
         }
     }
 

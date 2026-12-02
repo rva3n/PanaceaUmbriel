@@ -578,8 +578,8 @@ Item {
         implicitWidth: primary ? 42 : 34
         implicitHeight: primary ? 42 : 34
         radius: width / 2
-        color: primary ? view.sys.colFg
-              : (mbMa.containsMouse ? view.sys.colHover : Qt.rgba(1, 1, 1, 0.08))
+        color: primary ? view.sys.colPrimary
+              : (mbMa.containsMouse ? view.sys.colSurfaceHighest : view.sys.colSurfaceContainer)
         opacity: enabledAction ? 1 : 0.35
         Behavior on color { ColorAnimation { duration: 140 } }
         scale: mbMa.pressed ? 0.9 : (mbMa.containsMouse ? 1.08 : 1.0)
@@ -588,7 +588,7 @@ Item {
         Text {
             anchors.centerIn: parent
             text: parent.icon
-            color: parent.primary ? view.sys.colBg : view.sys.colFg
+            color: parent.primary ? view.sys.colOnPrimary : view.sys.colOnSurfaceVariant
             font { family: view.sys.fontFam; pixelSize: parent.primary ? 17 : 14 }
         }
         MouseArea {
@@ -1540,9 +1540,9 @@ Item {
                 visible: view.sys.mediaActive && view.sys.cfg.featPlayer
                 Layout.fillWidth: true
                 Layout.preferredHeight: 124
-                radius: 16
-                color: Qt.rgba(1, 1, 1, 0.05)
-                border.color: view.sys.colLine
+                radius: 24
+                color: view.sys.colSurfaceHigh
+                border.color: view.sys.colOutlineVariant
                 border.width: 1
 
                 ColumnLayout {
@@ -1561,8 +1561,8 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 42
                             Layout.preferredHeight: 42
-                            radius: 10
-                            color: Qt.rgba(1, 1, 1, 0.07)
+                            radius: 12
+                            color: view.sys.colSurfaceHighest
 
                             Image {
                                 id: cardArt
@@ -1581,7 +1581,7 @@ Item {
                                 anchors.fill: parent
                                 visible: false
                                 layer.enabled: true
-                                Rectangle { anchors.fill: parent; radius: 10; color: "#ffffff" }
+                                Rectangle { anchors.fill: parent; radius: 12; color: "#ffffff" }
                             }
                             MultiEffect {
                                 anchors.fill: parent
@@ -1615,14 +1615,14 @@ Item {
                                 text: mediaCard.p ? mediaCard.p.trackTitle : ""
                                 color: view.sys.colFg
                                 elide: Text.ElideRight
-                                font { family: view.sys.fontFam; pixelSize: 13; bold: true }
+                                font { family: view.sys.fontBody; pixelSize: 13; bold: true }
                             }
                             Text {
                                 Layout.fillWidth: true
                                 text: mediaCard.p ? mediaCard.p.trackArtist : ""
-                                color: view.sys.colMuted
+                                color: view.sys.colOnSurfaceVariant
                                 elide: Text.ElideRight
-                                font { family: view.sys.fontFam; pixelSize: 11 }
+                                font { family: view.sys.fontBody; pixelSize: 11 }
                             }
                         }
 
@@ -1719,7 +1719,9 @@ Item {
                             anchors.fill: parent
                             barCount: 46
                             gap: 3
-                            barColor: Qt.rgba(1, 1, 1, 0.22)
+                            barColor: Qt.rgba(view.sys.colOnSurfaceVariant.r,
+                                              view.sys.colOnSurfaceVariant.g,
+                                              view.sys.colOnSurfaceVariant.b, 0.28)
                             active: seek.p ? seek.p.isPlaying : false
                         }
 
@@ -1733,7 +1735,7 @@ Item {
                                 height: seek.height
                                 barCount: 46
                                 gap: 3
-                                barColor: view.sys.colOn
+                                barColor: view.sys.colPrimary
                                 // Оба слоя живые: с active: false верхние полосы
                                 // стояли на месте, и в ритм двигались только
                                 // серые из-под них. Поток у CavaSource общий и
@@ -1752,7 +1754,7 @@ Item {
                             width: seekMa.pressed ? 3 : 2
                             height: parent.height
                             radius: 1.5
-                            color: "#ffffff"
+                            color: view.sys.colPrimary
                             opacity: !seek.usable ? 0
                                    : (seekMa.containsMouse || seekMa.pressed) ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: 140 } }
@@ -1794,13 +1796,15 @@ Item {
                         DotText {
                             value: view.fmtTime(seek.pos)
                             size: view.sys.dotHSmall
-                            color: view.sys.colMuted
+                            color: view.sys.colOnSurfaceVariant
                         }
                         Item { Layout.fillWidth: true }
                         DotText {
                             value: view.fmtTime(seek.dur)
                             size: view.sys.dotHSmall
-                            color: Qt.rgba(1, 1, 1, 0.28)
+                            color: Qt.rgba(view.sys.colOnSurfaceVariant.r,
+                                           view.sys.colOnSurfaceVariant.g,
+                                           view.sys.colOnSurfaceVariant.b, 0.6)
                         }
                     }
                 }

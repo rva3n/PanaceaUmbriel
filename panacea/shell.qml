@@ -5589,9 +5589,10 @@ PanelWindow {
                 Layout.preferredWidth: 34
                 Layout.preferredHeight: 34
                 Layout.alignment: Qt.AlignTop
-                radius: 10
-                color: root.notifUrgent ? Qt.rgba(1, 0.27, 0.27, 0.18)
-                                        : Qt.rgba(1, 1, 1, 0.08)
+                radius: width / 2
+                color: root.notifUrgent
+                       ? Qt.rgba(root.colCrit.r, root.colCrit.g, root.colCrit.b, 0.18)
+                       : root.colSecondaryContainer
 
                 Image {
                     id: toastIcon
@@ -5608,7 +5609,7 @@ PanelWindow {
                     anchors.centerIn: parent
                     visible: !toastIcon.visible
                     text: String.fromCodePoint(root.notifUrgent ? 0xF0026 : 0xF009A)
-                    color: root.notifUrgent ? root.colCrit : root.colFg
+                    color: root.notifUrgent ? root.colCrit : root.colOnSecondaryContainer
                     font { family: root.fontFam; pixelSize: root.iconSize - 1 }
                 }
             }
@@ -5625,12 +5626,12 @@ PanelWindow {
                         text: root.notifSummary
                         color: root.colFg
                         elide: Text.ElideRight
-                        font { family: root.fontFam; pixelSize: root.fontSize - 1; bold: true }
+                        font { family: root.fontBody; pixelSize: root.fontSize - 1; bold: true }
                     }
                     Text {
                         text: root.notifApp
-                        color: root.colMuted
-                        font { family: root.fontFam; pixelSize: root.fontSize - 5 }
+                        color: root.colOnSurfaceVariant
+                        font { family: root.fontBody; pixelSize: root.fontSize - 5 }
                     }
                 }
 
@@ -5640,7 +5641,7 @@ PanelWindow {
                     // видно только приложение и заголовок
                     visible: root.notifBody.length > 0 && (root.cfg.notifPreview || root.approvalToast)
                     text: root.notifBody
-                    color: root.colMuted
+                    color: root.colOnSurfaceVariant
                     wrapMode: Text.WordWrap
                     maximumLineCount: 3
                     elide: Text.ElideRight
@@ -5649,7 +5650,7 @@ PanelWindow {
                     // bodyMarkupSupported. PlainText показывал теги как есть —
                     // Telegram присылал «<b>Паша брат</b>» прямо текстом.
                     textFormat: Text.StyledText
-                    font { family: root.fontFam; pixelSize: root.fontSize - 3 }
+                    font { family: root.fontBody; pixelSize: root.fontSize - 3 }
                 }
 
             }
@@ -5663,8 +5664,16 @@ PanelWindow {
                     delegate: Rectangle {
                         required property var modelData
                         width: 30; height: 30; radius: 15
-                        color: modelData.action === "panacea-allow" ? "#305f46" : "#643f45"
-                        Text { anchors.centerIn: parent; text: modelData.label; color: modelData.action === "panacea-allow" ? "#9be0b1" : "#f0b3b6"; font { pixelSize: 17; bold: true } }
+                        color: modelData.action === "panacea-allow"
+                               ? root.colPrimaryContainer
+                               : Qt.rgba(root.colCrit.r, root.colCrit.g, root.colCrit.b, 0.22)
+                        Text {
+                            anchors.centerIn: parent
+                            text: modelData.label
+                            color: modelData.action === "panacea-allow"
+                                   ? root.colOnPrimaryContainer : root.colCrit
+                            font { family: root.fontBody; pixelSize: 17; bold: true }
+                        }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.replyAgentApproval(modelData.action) }
                     }
                 }
@@ -5675,7 +5684,7 @@ PanelWindow {
                 visible: !root.approvalToast
                 Layout.alignment: Qt.AlignTop
                 text: "×"
-                color: closeMa.containsMouse ? root.colFg : root.colMuted
+                color: closeMa.containsMouse ? root.colFg : root.colOnSurfaceVariant
                 font { family: root.fontFam; pixelSize: root.fontSize + 2 }
                 Behavior on color { ColorAnimation { duration: 150 } }
                 MouseArea {
@@ -5698,8 +5707,9 @@ PanelWindow {
             anchors.rightMargin: 18
             height: 3; radius: 2; z: 120
             visible: root.toastActive && root.approvalToast
-            color: Qt.rgba(1,1,1,0.12)
-            Rectangle { width: parent.width * Math.max(0, Math.min(1, root.approvalToastRemaining / 30000)); height: parent.height; radius: 2; color: root.colFg }
+            color: Qt.rgba(root.colOutlineVariant.r, root.colOutlineVariant.g,
+                           root.colOutlineVariant.b, 0.45)
+            Rectangle { width: parent.width * Math.max(0, Math.min(1, root.approvalToastRemaining / 30000)); height: parent.height; radius: 2; color: root.colPrimary }
         }
 
         // ---------------------------------- свёрнутое: Bluetooth устройство

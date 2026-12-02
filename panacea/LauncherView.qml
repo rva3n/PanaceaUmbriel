@@ -340,9 +340,9 @@ FocusScope {
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 42
-            radius: 13
-            color: Qt.rgba(1, 1, 1, 0.06)
-            border.color: input.activeFocus ? Qt.rgba(1, 1, 1, 0.22) : view.sys.colLine
+            radius: height / 2
+            color: view.sys.colSurfaceHigh
+            border.color: input.activeFocus ? view.sys.colPrimary : view.sys.colOutline
             border.width: 1
             Behavior on border.color { ColorAnimation { duration: 150 } }
 
@@ -354,7 +354,7 @@ FocusScope {
 
                 Text {
                     text: String.fromCodePoint(0xF0349)   // лупа
-                    color: view.sys.colMuted
+                    color: view.sys.colOnSurfaceVariant
                     font { family: view.sys.fontFam; pixelSize: 14 }
                 }
                 TextField {
@@ -363,8 +363,8 @@ FocusScope {
                     Layout.fillWidth: true
                     placeholderText: view.sys.tr("Поиск приложений…")
                     color: view.sys.colFg
-                    placeholderTextColor: view.sys.colMuted
-                    font { family: view.sys.fontFam; pixelSize: 13 }
+                    placeholderTextColor: view.sys.colOnSurfaceVariant
+                    font { family: view.sys.fontBody; pixelSize: 13 }
                     background: null
                     onTextChanged: view.query = text
 
@@ -390,9 +390,9 @@ FocusScope {
             Layout.fillWidth: true
             Layout.preferredHeight: 52
             visible: view.mathResult.length > 0
-            radius: 12
-            color: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.14)
-            border.color: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.40)
+            radius: 20
+            color: view.sys.colSurfaceHigh
+            border.color: view.sys.colOutlineVariant
             border.width: 1
 
             RowLayout {
@@ -414,12 +414,12 @@ FocusScope {
                     text: view.mathResult
                     color: view.sys.colFg
                     elide: Text.ElideRight
-                    font { family: view.sys.fontFam; pixelSize: view.sys.fontSize + 3; bold: true }
+                    font { family: view.sys.fontBody; pixelSize: view.sys.fontSize + 3; bold: true }
                 }
                 Text {
                     text: "Enter"
-                    color: view.sys.colMuted
-                    font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 5 }
+                    color: view.sys.colOnSurfaceVariant
+                    font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 5 }
                 }
             }
 
@@ -435,9 +435,9 @@ FocusScope {
             Layout.fillWidth: true
             visible: view.isAsk && (view.aiBusy || view.aiAnswer.length > 0)
             Layout.preferredHeight: Math.min(aiText.implicitHeight + 28, 360)
-            radius: 12
-            color: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.10)
-            border.color: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.35)
+            radius: 20
+            color: view.sys.colSurfaceHigh
+            border.color: view.sys.colOutlineVariant
             border.width: 1
             Flickable {
                 anchors.fill: parent
@@ -448,10 +448,10 @@ FocusScope {
                     id: aiText
                     width: parent.width
                     text: view.aiBusy ? view.sys.tr("Думаю…") : view.aiAnswer
-                    color: view.aiBusy ? view.sys.colMuted : view.sys.colFg
+                    color: view.aiBusy ? view.sys.colOnSurfaceVariant : view.sys.colFg
                     wrapMode: Text.Wrap
                     textFormat: Text.PlainText
-                    font { family: view.sys.fontFam; pixelSize: 13 }
+                    font { family: view.sys.fontBody; pixelSize: 13 }
                 }
             }
         }
@@ -485,9 +485,9 @@ FocusScope {
 
                 width: list.width
                 height: 44
-                radius: 12
-                color: index === view.index ? Qt.rgba(1, 1, 1, 0.11)
-                     : (rowMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                radius: 20
+                color: index === view.index ? view.sys.colPrimaryContainer
+                     : (rowMa.containsMouse ? view.sys.colSurfaceHighest : "transparent")
                 Behavior on color { ColorAnimation { duration: 120 } }
 
                 RowLayout {
@@ -501,6 +501,12 @@ FocusScope {
                         Layout.preferredWidth: 26
                         Layout.preferredHeight: 26
 
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: row.index === view.index ? view.sys.colSurfaceHighest
+                                                            : view.sys.colSurfaceHigh
+                        }
                         Image {
                             id: appIcon
                             anchors.fill: parent
@@ -516,15 +522,17 @@ FocusScope {
                         Rectangle {
                             anchors.fill: parent
                             visible: !appIcon.visible
-                            radius: 7
-                            color: Qt.rgba(1, 1, 1, 0.10)
+                            radius: width / 2
+                            color: row.index === view.index ? view.sys.colPrimaryContainer
+                                                            : view.sys.colSurfaceHighest
                             // у своих строк иконки в теме нет и быть не может —
                             // рисуем глиф, а буквой обходятся только приложения
                             Glyph {
                                 anchors.centerIn: parent
                                 visible: String(row.modelData.glyph || "").length > 0
                                 glyph: row.modelData.glyph || ""
-                                color: view.sys.colFg
+                                color: row.index === view.index ? view.sys.colOnPrimaryContainer
+                                                                : view.sys.colOnSurfaceVariant
                                 fontFam: view.sys.fontFam
                                 size: 15
                             }
@@ -532,8 +540,9 @@ FocusScope {
                                 anchors.centerIn: parent
                                 visible: String(row.modelData.glyph || "").length === 0
                                 text: String(row.modelData.name || "?").charAt(0).toUpperCase()
-                                color: view.sys.colFg
-                                font { family: view.sys.fontFam; pixelSize: 12; bold: true }
+                                color: row.index === view.index ? view.sys.colOnPrimaryContainer
+                                                                : view.sys.colFg
+                                font { family: view.sys.fontBody; pixelSize: 12; bold: true }
                             }
                         }
                     }
@@ -544,10 +553,11 @@ FocusScope {
                         Text {
                             Layout.fillWidth: true
                             text: row.modelData.name || ""
-                            color: view.sys.colFg
+                            color: row.index === view.index ? view.sys.colOnPrimaryContainer
+                                                            : view.sys.colFg
                             elide: Text.ElideRight
                             font {
-                                family: view.sys.fontFam
+                                family: view.sys.fontBody
                                 pixelSize: 13
                                 bold: row.index === view.index
                             }
@@ -556,16 +566,21 @@ FocusScope {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: row.modelData.genericName || ""
-                            color: view.sys.colMuted
+                            color: row.index === view.index
+                                   ? Qt.rgba(view.sys.colOnPrimaryContainer.r,
+                                             view.sys.colOnPrimaryContainer.g,
+                                             view.sys.colOnPrimaryContainer.b, 0.75)
+                                   : view.sys.colOnSurfaceVariant
                             elide: Text.ElideRight
-                            font { family: view.sys.fontFam; pixelSize: 10 }
+                            font { family: view.sys.fontBody; pixelSize: 10 }
                         }
                     }
 
                     Text {
                         visible: row.index === view.index
                         text: "󰌑"
-                        color: view.sys.colMuted
+                        color: row.index === view.index ? view.sys.colOnPrimaryContainer
+                                                        : view.sys.colOnSurfaceVariant
                         font { family: view.sys.fontFam; pixelSize: 12 }
                     }
                 }

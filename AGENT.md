@@ -10,13 +10,16 @@ Material 3 Expressive** — not Nothing, not ChromeOS layout.
 Repository: https://github.com/rva3n/PanaceaUmbriel
 Branches: `main` and `umbriel` are kept in sync; push both.
 
-## Current state (as of d4e903d)
+## Current state (latest `umbriel` branch)
 - Native Umbriel backend in `panacea/Compositor.qml`: windows, workspaces,
   monitors, focus/move/close, layouts, overview, special workspaces,
   keyboard layout, events via `umbriel subscribe`.
 - Hyprland-only config/keybind writers gated; **never writes to
   `~/.config/umbriel`**. The user's Umbriel keybinds are external and must stay
   untouched.
+- Pixel/M3E restyle landed for settings, controls, launcher,
+  notifications/toasts, overview, media card and widgets. Remaining:
+  lock/greeter palette, Material Symbols, Nothing cleanup, later features.
 - M3 palette from the current wallpaper via matugen:
   `panacea/scripts/gen_palette.sh` → `~/.cache/panacea/palette.json`.
   Low-saturation wallpapers use `scheme-neutral`; colour wallpapers use
@@ -89,7 +92,8 @@ Do not edit the user's keybinds.
 
 Verification:
 - `umbriel config validate` → `config: ok`.
-- `sha256sum` of the user's keybind/config before/after (do not change them).
+- `sha256sum -c ~/backups/umbriel-keybinds.sha` for the user's keybind/config
+  (do not change them).
 - `/usr/lib/qt6/bin/qmllint` on edited QML; `bash -n` on scripts.
 - `/usr/bin/qs -c "$HOME/.config/panacea" ipc show` lists the pill target.
 - `qs -c "$HOME/.config/panacea" ipc call pill <fn>` for panels.
@@ -116,7 +120,9 @@ rounded cards, coloured icon circles, pill search, expressive toggles/sliders).
 1. **P2 — palette everywhere**: replace hardcoded hex / Nothing literals in
    `lock.qml`, greeter (`shell.qml` ~734-742), `WidgetsView.qml` ~261-344.
    Use `col*` tokens; keep lock/greeter layout.
-2. **P3 — Pixel component restyle in place**:
+2. **P3 — Pixel component restyle in place** (done: settings, controls,
+   launcher, notifications/toasts, overview, media, widgets; remaining:
+   lock/greeter palette):
    - Settings primitives: `SetCard.qml`, `SetToggle.qml`, `SetSlider.qml`,
      `SetSelect.qml`, `SetLabel.qml`, `SetPick.qml`; settings background/cards
      (`SettingsView.qml`/`SettingsPanel.qml` if present).

@@ -246,6 +246,17 @@ Item {
                             var cy = height / 2;
                             var r = Math.min(cx, cy) - 16;
 
+                            var fg = view.sys ? view.sys.colFg : "#ffffff";
+                            var muted = view.sys ? view.sys.colOnSurfaceVariant : "#b0b0b0";
+                            var outline = view.sys ? view.sys.colOutline : "#5a5a5a";
+                            var bg = view.sys ? view.sys.colBg : "#141414";
+                            var crit = view.sys ? view.sys.colCrit : "#d71921";
+                            function css(c, a) {
+                                return "rgba(" + Math.round(c.r * 255) + ", "
+                                       + Math.round(c.g * 255) + ", "
+                                       + Math.round(c.b * 255) + ", " + a + ")";
+                            }
+
                             var is12 = view.is12;
 
                             if (is12) {
@@ -256,13 +267,13 @@ Item {
                                     var y = cy + Math.sin(ang) * r;
                                     ctx.beginPath();
                                     if (i % 3 === 0) {
-                                        // 12, 3, 6, 9 часов: акцентные белые точки
+                                        // 12, 3, 6, 9 часов: акцентные точки
                                         ctx.arc(x, y, 2.0, 0, Math.PI * 2);
-                                        ctx.fillStyle = "#ffffff";
+                                        ctx.fillStyle = css(fg, 1);
                                     } else {
                                         // Промежуточные часы: полупрозрачные точки
                                         ctx.arc(x, y, 1.3, 0, Math.PI * 2);
-                                        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+                                        ctx.fillStyle = css(muted, 0.45);
                                     }
                                     ctx.fill();
                                 }
@@ -276,15 +287,15 @@ Item {
                                     if (j % 6 === 0) {
                                         // 00 (полночь/верх), 06 (утро/право), 12 (полдень/низ), 18 (вечер/лево)
                                         ctx.arc(x24, y24, 2.0, 0, Math.PI * 2);
-                                        ctx.fillStyle = "#ffffff";
+                                        ctx.fillStyle = css(fg, 1);
                                     } else if (j % 2 === 0) {
-                                        // Четные часы: средние белые точки
+                                        // Четные часы: средние точки
                                         ctx.arc(x24, y24, 1.4, 0, Math.PI * 2);
-                                        ctx.fillStyle = "rgba(255, 255, 255, 0.50)";
+                                        ctx.fillStyle = css(muted, 0.6);
                                     } else {
                                         // Нечетные часы: тонкие деликатные точки
                                         ctx.arc(x24, y24, 1.0, 0, Math.PI * 2);
-                                        ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+                                        ctx.fillStyle = css(muted, 0.35);
                                     }
                                     ctx.fill();
                                 }
@@ -295,7 +306,7 @@ Item {
                             var m = (view.sys && view.sys.timeMinute !== undefined) ? view.sys.timeMinute : (new Date()).getMinutes();
                             var s = (view.sys && view.sys.timeSecond !== undefined) ? view.sys.timeSecond : (new Date()).getSeconds();
 
-                            // 1. Часовая стрелка: элегантная белая капсула
+                            // 1. Часовая стрелка: элегантная капсула
                             // В 12-часовом формате оборот 12 часов (PI/6), в 24-часовом — 24 часа (PI/12)
                             var hAng = is12
                                 ? (((h % 12) + m / 60 + s / 3600) * (Math.PI / 6) - Math.PI / 2)
@@ -304,44 +315,44 @@ Item {
                             ctx.beginPath();
                             ctx.lineWidth = 3.6;
                             ctx.lineCap = "round";
-                            ctx.strokeStyle = "#ffffff";
+                            ctx.strokeStyle = css(fg, 1);
                             ctx.moveTo(cx + Math.cos(hAng) * 3, cy + Math.sin(hAng) * 3);
                             ctx.lineTo(cx + Math.cos(hAng) * (r * 0.50), cy + Math.sin(hAng) * (r * 0.50));
                             ctx.stroke();
 
-                            // 2. Минутная стрелка: тонкая изящная белая игла (1 оборот = 60 минут)
+                            // 2. Минутная стрелка: тонкая изящная игла (1 оборот = 60 минут)
                             var mAng = (m + s / 60) * (Math.PI / 30) - Math.PI / 2;
                             ctx.beginPath();
                             ctx.lineWidth = 2.0;
                             ctx.lineCap = "round";
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+                            ctx.strokeStyle = css(fg, 0.95);
                             ctx.moveTo(cx + Math.cos(mAng) * 3, cy + Math.sin(mAng) * 3);
                             ctx.lineTo(cx + Math.cos(mAng) * (r * 0.78), cy + Math.sin(mAng) * (r * 0.78));
                             ctx.stroke();
 
-                            // 3. Секундная стрелка Nothing Red: тонкая стрелка с противовесом (1 оборот = 60 секунд)
+                            // 3. Секундная стрелка: тонкая стрелка с противовесом (1 оборот = 60 секунд)
                             var sAng = s * (Math.PI / 30) - Math.PI / 2;
                             ctx.beginPath();
                             ctx.lineWidth = 1.2;
                             ctx.lineCap = "round";
-                            ctx.strokeStyle = view.sys ? String(view.sys.colCrit) : "#d71921";
+                            ctx.strokeStyle = css(crit, 1);
                             ctx.moveTo(cx - Math.cos(sAng) * (r * 0.18), cy - Math.sin(sAng) * (r * 0.18));
                             ctx.lineTo(cx + Math.cos(sAng) * (r * 0.82), cy + Math.sin(sAng) * (r * 0.82));
                             ctx.stroke();
 
-                            // 4. Фирменная центральная втулка Nothing OS
+                            // 4. Центральная втулка
                             ctx.beginPath();
                             ctx.arc(cx, cy, 3.8, 0, Math.PI * 2);
-                            ctx.fillStyle = "#141414";
+                            ctx.fillStyle = css(bg, 1);
                             ctx.fill();
                             ctx.lineWidth = 1.0;
-                            ctx.strokeStyle = "rgba(255, 255, 255, 0.25)";
+                            ctx.strokeStyle = css(outline, 0.6);
                             ctx.stroke();
 
-                            // Красная точка в самом центре
+                            // Точка в самом центре
                             ctx.beginPath();
                             ctx.arc(cx, cy, 1.8, 0, Math.PI * 2);
-                            ctx.fillStyle = view.sys ? String(view.sys.colCrit) : "#d71921";
+                            ctx.fillStyle = css(crit, 1);
                             ctx.fill();
                         }
                     }
