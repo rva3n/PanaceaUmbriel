@@ -19,8 +19,9 @@ Branches: `main` and `umbriel` are kept in sync; push both.
   untouched.
 - Pixel/M3E restyle landed for settings, controls, launcher,
   notifications/toasts, overview, media, widgets, lock and greeter.
-  Nothing cleanup: DotText is Google Sans, mascot default false,
-  `themeNothing` removed.
+- Nothing cleanup: DotText is Google Sans, `themeNothing` removed, the
+  Mascot component/toggle/config key are gone, and unconditional red
+  literals now use M3 accent tokens.
 - Wallhaven is the default wallpaper source (random SFW list, local tab,
   `panacea/scripts/wallhaven.sh`); filters/NSFW later.
 - Live wallpaper online feed: `cfg.liveFeedUrl`/`liveFeedAuto`;
@@ -31,9 +32,9 @@ Branches: `main` and `umbriel` are kept in sync; push both.
   opens `SetLauncher` AI settings (`aiUrl`/`aiKey`/`aiModel`); settings.json
   is chmod 600.
 - Tray status applets disabled; Discord publishes SNI and shows with Steam.
-- Remaining: Material Symbols migration (~183 icon sites; font installed but
-  not migrated), DotIcon weather, Mascot component/settings removal,
-  Nothing asset cleanup, settings cleanup, user's own features.
+- Remaining: Material Symbols migration (84 unique / 149 `fromCodePoint`
+  sites), DotIcon weather, `nothing_*.png` wallpapers, settings cleanup,
+  user's own features.
 - M3 palette from the current wallpaper via matugen:
   `panacea/scripts/gen_palette.sh` → `~/.cache/panacea/palette.json`.
   Low-saturation wallpapers use `scheme-neutral`; colour wallpapers use

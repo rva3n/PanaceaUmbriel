@@ -520,7 +520,7 @@ Item {
             Rectangle {
                 required property int index
                 width: 3; height: 3; radius: 1.5
-                color: index === 35 ? "#e23b3b" : "#77777a"
+                color: index === 35 ? (view.sys ? view.sys.colOn : "#d0bcff") : "#77777a"
             }
         }
     }
@@ -819,7 +819,7 @@ Item {
                         anchors.fill: parent
                         radius: frame.r
                         color: "transparent"
-                        border.color: card.wActive ? "#e23b3b"
+                        border.color: card.wActive ? (view.sys ? view.sys.colOn : "#d0bcff")
                                     : card.centered ? Qt.rgba(1, 1, 1, 0.55)
                                                     : Qt.rgba(1, 1, 1, 0.10)
                         border.width: card.centered || card.wActive ? 2 : 1
@@ -865,7 +865,7 @@ Item {
                                 Layout.preferredHeight: 26
                                 radius: 13
                                 visible: card.wActive && view.applying.length === 0
-                                color: "#e23b3b"
+                                color: view.sys ? view.sys.colOn : "#d0bcff"
                                 Text {
                                     anchors.centerIn: parent
                                     text: String.fromCodePoint(0xF012C)

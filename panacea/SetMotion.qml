@@ -18,18 +18,6 @@ ColumnLayout {
 
         SetToggle {
             sys: page.sys
-            label: page.sys.tr("Персонаж Panacea")
-            sub: page.sys.tr("Всегда виден в острове и иногда просыпается на 2,5 минуты.")
-            on: page.sys.cfg.mascotEnabled
-            onToggled: value => { page.sys.cfg.mascotEnabled = value; page.sys.saveCfg(); }
-        }
-    }
-
-    SetCard {
-        sys: page.sys
-
-        SetToggle {
-            sys: page.sys
             label: page.sys.tr("Уменьшить анимацию")
             sub: page.sys.tr("Оболочка перестаёт двигаться совсем: длительности считаются нулевыми.")
             on: page.sys.cfg.reduceMotion

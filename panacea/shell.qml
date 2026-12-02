@@ -107,7 +107,6 @@ PanelWindow {
             // Полный отказ от анимаций: все длительности считаются нулевыми.
             property string vpnPreferredClient: ""
             property string vpnPreferred: ""
-            property bool   mascotEnabled: false
             property bool   reduceMotion: false
             property int    animMove: 230      // размер и положение, мс
             property int    animFade: 200      // прозрачность и цвет, мс
@@ -445,7 +444,6 @@ PanelWindow {
     readonly property var defaultCfg: ({
         fontFam: "JetBrainsMono Nerd Font", fontBody: "Google Sans Flex",
         fontDisplay: "Google Sans Flex", fontSize: 15, iconSize: 17,
-        mascotEnabled: false,
         colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
         spacingUnit: 8, smallRadius: 10,
         pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillExpandOnClick: false, pillOverlay: true,
@@ -5289,10 +5287,9 @@ PanelWindow {
                                                    : osdCapsule.implicitWidth) + 32)
                 : root.pillSide  ? capsule.evenUp(Math.max(vertCapsule.implicitHeight + 30,
                                                            capsule.collapsedMin))
-                // Маскот считаем по настройке, а не по mascot.active: тот
-                // гаснет вместе с expanded, а idleLen нужен ещё и раскрытой
-                // панели — по нему hoverPad держит след свёрнутой пилюли.
-                : capsule.evenUp(Math.max(nothingCapsule.implicitWidth + (root.cfg.mascotEnabled ? 140 : 28),
+                // idleLen нужен и раскрытой панели: по нему hoverPad держит
+                // след свёрнутой пилюли.
+                : capsule.evenUp(Math.max(nothingCapsule.implicitWidth + 28,
                                           capsule.collapsedMin))
         readonly property real idleThick: (root.fileOverIsland || fileAbsorbAnimation.running) ? 58
                 : (root.btToastActive || root.wifiToastActive || root.acToastActive
@@ -5578,8 +5575,6 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
             onClicked: if (root.notifCurrent) root.activateNotification(root.notifCurrent)
         }
-
-        Mascot { id: mascot; sys: root; anchors.centerIn: parent; z: 10; visible: active && !root.pillSide }
 
         // ------------------------------------------ свёрнутое: уведомление
         RowLayout {
@@ -6561,8 +6556,6 @@ PanelWindow {
             DotText {
                 id: nClock
                 anchors.centerIn: parent
-                anchors.horizontalCenterOffset: mascot.active ? -80 : 0
-                Behavior on anchors.horizontalCenterOffset { enabled: !root.expanded && capsule.height <= root.pillH + 2; NumberAnimation { duration: root.animMs; easing.type: Easing.InOutCubic } }
                 value: root.timeText
                 size: root.dotHClock
                 color: root.colFg

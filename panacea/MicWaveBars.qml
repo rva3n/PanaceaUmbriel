@@ -5,7 +5,7 @@ import QtQuick
 Item {
     id: wave
 
-    property color barColor: "#ef4444"
+    property color barColor: "#ffb4ab"
     property bool  active: true
     property int   barCount: 9
     property real  gap: 2.5

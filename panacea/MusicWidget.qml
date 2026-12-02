@@ -137,7 +137,7 @@ Rectangle {
     }
 
     // Заголовок, метаданные и полоса не зависят от размеров анимации.
-    Rectangle { x: 16; y: 17; width: 5; height: 5; radius: 3; color: card.playing ? "#e84343" : "#77777b" }
+    Rectangle { x: 16; y: 17; width: 5; height: 5; radius: 3; color: card.playing ? (card.sys ? card.sys.colOn : "#d0bcff") : "#77777b" }
     Text {
         x: 28; y: 12; width: 164; height: 14
         text: card.playing ? "NOW PLAYING" : (card.hasTrack ? "PAUSED" : "NOTHING MUSIC")
@@ -167,7 +167,7 @@ Rectangle {
         id: progressTrack
         x: 110; y: 91; width: card.width - 126; height: 3; radius: 1.5
         color: "#3a3a3e"
-        Rectangle { width: parent.width * card.progress; height: parent.height; radius: 1.5; color: "#e84343" }
+        Rectangle { width: parent.width * card.progress; height: parent.height; radius: 1.5; color: card.sys ? card.sys.colOn : "#d0bcff" }
     }
     Text {
         x: 110; y: 101; text: card.time(card.position); color: "#99999e"
