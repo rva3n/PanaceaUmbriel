@@ -430,7 +430,7 @@ PanelWindow {
         fontDisplay: "Google Sans Flex", fontSize: 15, iconSize: 17,
         colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
         spacingUnit: 8, smallRadius: 10,
-        pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillOverlay: true,
+        pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillExpandOnClick: false, pillOverlay: true,
         pillKeepVisible: false, closePanaceaFirst: true,
         pillDrag: false, panelW: 540,
         monOverrides: "",
@@ -5502,6 +5502,7 @@ PanelWindow {
                 // раскрытие следом означало бы: хотел посмотреть время —
                 // получи панель во весь экран. Разворачивает клик.
                 if (root.cfg.pillAutoHide) return;
+                if (root.cfg.pillExpandOnClick) return;
                 capsule.openPanel();
             }
         }

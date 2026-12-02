@@ -36,6 +36,14 @@ ColumnLayout {
 
         SetToggle {
             sys: page.sys
+            label: page.sys.tr("Открывать по клику")
+            sub: page.sys.tr("Не раскрывать остров при наведении: панель открывается только кликом.")
+            on: page.sys.cfg.pillExpandOnClick
+            onToggled: value => { page.sys.cfg.pillExpandOnClick = value; page.sys.saveCfg(); }
+        }
+
+        SetToggle {
+            sys: page.sys
             label: page.sys.tr("Режим оверлея (Floating)")
             sub: page.sys.tr("Остров парит поверх окон без резервирования верхней строки: окна приложений не сжимаются и не прыгают при открытии или скрытии.")
             on: page.sys.cfg.pillOverlay
