@@ -1,9 +1,9 @@
-# matugen: палитра Material 3 Expressive из текущих обоев.
+# matugen: палитра Material 3 из текущих обоев; tonal-spot держит их оттенок.
 # Режим и схема заданы и в конфиге, и флагами CLI в gen_palette.sh:
 # старые сборки matugen [config] не понимают, новые — принимают.
 [config]
 mode = "dark"
-type = "scheme-expressive"
+type = "scheme-tonal-spot"
 
 [templates.panacea]
 input_path = '~/.config/panacea/theme/palette.json.tmpl'

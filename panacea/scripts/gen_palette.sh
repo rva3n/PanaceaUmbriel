@@ -28,7 +28,9 @@ command -v matugen >/dev/null 2>&1 || exit 0
 #
 # На почти монохромных обоях источником становится шум: matugen выбирает
 # случайный оттенок (то зелёный, то синий). Для низкой насыщенности берём
-# нейтральную схему, для цветных — expressive.
+# нейтральную схему, для цветных — tonal-spot: она сохраняет оттенок обоев.
+# Expressive на красных обоях уводила primary в синий (#9fcaff), и плитки
+# Wi-Fi/Bluetooth выглядели «неперекрашенными».
 SAT="$(python3 - "$WALL" <<'PY' 2>/dev/null
 from PIL import Image
 import sys
@@ -46,7 +48,7 @@ ARGS=(-c "$CONF/theme/matugen.toml" --mode dark -q)
 if awk -v s="$SAT" 'BEGIN { exit !(s + 0 < 0.05) }'; then
     ARGS+=(-t scheme-neutral --prefer closest-to-fallback --fallback-color '#808080')
 else
-    ARGS+=(-t scheme-expressive --prefer saturation)
+    ARGS+=(-t scheme-tonal-spot --prefer saturation)
 fi
 
 if ! matugen image "$WALL" "${ARGS[@]}" >/dev/null 2>&1; then

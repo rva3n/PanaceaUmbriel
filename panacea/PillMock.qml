@@ -13,7 +13,7 @@ Item {
     property var sys
     property string pos: "top"          // top | bottom | left | right
     property color fgCol: "#ffffff"
-    property color onCol: "#3b82f6"
+    property color onCol: mock.sys ? mock.sys.colOn : "#3b82f6"
     // во сколько раз макет меньше настоящего экрана
     property real k: 0.4
     // запас читаемости: 1:1 при таком масштабе даёт нечитаемые 8 px

@@ -37,7 +37,7 @@ FocusScope {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: 12
-                color: Qt.rgba(0.23, 0.51, 0.96, 0.16)
+                color: Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.16)
                 Glyph {
                     anchors.fill: parent
                     glyph: String.fromCodePoint(0xF0306)          // ключ
