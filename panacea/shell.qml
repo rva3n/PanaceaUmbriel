@@ -1545,7 +1545,12 @@ PanelWindow {
     readonly property color colSurfaceHigh:          root.palColor("surface_container_high", theme.bg)
     readonly property color colSurfaceHighest:       root.palColor("surface_container_highest", theme.bg)
     readonly property color colOutline:              root.palColor("outline", theme.fg)
+    readonly property color colOutlineVariant:       root.palColor("outline_variant", theme.fg)
     readonly property color colInverseSurface:       root.palColor("inverse_surface", theme.fg)
+    readonly property color colOnSurfaceVariant:     root.palColor("on_surface_variant", theme.fg)
+    readonly property color colSurfaceContainer:     root.palColor("surface_container", theme.bg)
+    readonly property color colSurfaceLowest:        root.palColor("surface_container_lowest", theme.bg)
+    readonly property color colSecondary:            root.palColor("secondary", theme.on)
 
     // Цвета состояний, которых в палитре темы нет. На теме Nothing цветного
     // выделения не бывает вовсе: смысл там несёт яркость, а не оттенок, и
@@ -5367,7 +5372,9 @@ PanelWindow {
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: root.animFast } }
 
-        color: root.colBg
+        color: root.settingsMode ? root.colSurfaceLow
+             : (root.expanded && !root.cfg.pillKeepVisible) ? root.colSurfaceContainer
+             : root.colBg
         // Углы у прижатой кромки срезаны, у смотрящей в экран — скруглены:
         // так остров выглядит выросшим из края, а не приклеенным к нему.
         // В режиме настроек капсула отрывается от кромки, и круглыми
@@ -6255,16 +6262,16 @@ PanelWindow {
 
             Rectangle {
                 Layout.preferredWidth: 150
-                Layout.preferredHeight: 5
+                Layout.preferredHeight: 14
                 Layout.alignment: Qt.AlignVCenter
-                radius: 3
-                color: Qt.rgba(1, 1, 1, 0.16)
+                radius: 7
+                color: root.colSurfaceHighest
 
                 Rectangle {
                     width: parent.width * (root.osdMuted ? 0 : root.osdValue)
                     height: parent.height
-                    radius: 3
-                    color: root.osdKind === "bright" ? root.colWarn : root.colOn
+                    radius: 7
+                    color: root.colPrimary
                     Behavior on width {
                         NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                     }

@@ -157,9 +157,11 @@ Item {
 
         Layout.fillWidth: true
         Layout.preferredHeight: 62
-        radius: 16
-        color: on ? Qt.rgba(accent.r, accent.g, accent.b, 0.16) : Qt.rgba(1, 1, 1, 0.05)
-        border.color: on ? Qt.rgba(accent.r, accent.g, accent.b, 0.35) : view.sys.colLine
+        radius: 24
+        color: on ? view.sys.colPrimaryContainer : view.sys.colSurfaceHigh
+        border.color: on ? "transparent"
+                         : Qt.rgba(view.sys.colOutline.r, view.sys.colOutline.g,
+                                   view.sys.colOutline.b, 0.18)
         border.width: 1
         Behavior on color { ColorAnimation { duration: 180 } }
         Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -176,7 +178,7 @@ Item {
                 Layout.preferredWidth: 40
                 Layout.preferredHeight: 40
                 radius: 20
-                color: parent.parent.on ? parent.parent.accent : Qt.rgba(1, 1, 1, 0.10)
+                color: parent.parent.on ? view.sys.colPrimary : view.sys.colSurfaceHighest
                 Behavior on color { ColorAnimation { duration: 180 } }
                 scale: iconMa.pressed ? 0.9 : (iconMa.containsMouse ? 1.06 : 1.0)
                 Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
@@ -184,7 +186,8 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: iconBtn.parent.parent.icon
-                    color: "#ffffff"
+                    color: iconBtn.parent.parent.on ? view.sys.colOnPrimary
+                                                    : view.sys.colOnSurfaceVariant
                     font { family: view.sys.fontFam; pixelSize: 17 }
                 }
                 MouseArea {
@@ -205,14 +208,14 @@ Item {
                     text: iconBtn.parent.parent.label
                     color: view.sys.colFg
                     elide: Text.ElideRight
-                    font { family: view.sys.fontFam; pixelSize: 13; bold: true }
+                    font { family: view.sys.fontBody; pixelSize: 13; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
                     text: iconBtn.parent.parent.sub
-                    color: view.sys.colMuted
+                    color: view.sys.colOnSurfaceVariant
                     elide: Text.ElideRight
-                    font { family: view.sys.fontFam; pixelSize: 11 }
+                    font { family: view.sys.fontBody; pixelSize: 11 }
                 }
             }
 
@@ -412,35 +415,22 @@ Item {
         signal iconClicked()
         signal bodyClicked()
 
-        // На теме Nothing включённая плитка наливается акцентом целиком, а
-        // не подсвечивается им на одну шестую. Там нет цвета, которым можно
-        // «намекнуть»: разница между включённым и выключенным держится
-        // только на яркости, и полупрозрачная подсветка белым по чёрному
-        // читается как «плитка чуть светлее», а не как «работает».
-        //
-        // Кружок значка при этом становится чёрным — выворачивается вместе
-        // с плиткой, иначе белое на белом сливается в пятно.
-        // Залитой плитка не становится, пока по ней идёт волна: волна и есть
-        // указание, что заряжается, и на белой заливке она пропадала —
-        // рисуется она полупрозрачным поверх фона, а поверх белого белым не
-        // видно ничего. Двух указаний на одно и то же и не нужно.
+        // Плитка Material 3: включённая — тональный primary-контейнер,
+        // выключенная — surface high. Волна заряда остаётся поверх.
         readonly property bool solid: tile.on && !tile.wave
-        // цвет подписей: на залитой плитке они тёмные
-        readonly property color ink: tile.solid ? view.sys.fgOn(tile.accent)
-                                                : view.sys.colFg
+        readonly property color ink: tile.on ? view.sys.colOnPrimaryContainer
+                                             : view.sys.colFg
 
         // implicitWidth обязателен: содержимое прижато якорями, поэтому своей
         // ширины у плитки нет, и RowLayout отдавал всю строку соседу — три
         // карточки схлопывались друг на друга в точке 0,0.
         implicitWidth: 140
         implicitHeight: 56
-        radius: 14
-        color: solid ? accent
-             : on ? Qt.rgba(accent.r, accent.g, accent.b, 0.16)
-                  : Qt.rgba(1, 1, 1, 0.05)
-        border.color: solid ? accent
-                    : on ? Qt.rgba(accent.r, accent.g, accent.b, 0.35)
-                         : view.sys.colLine
+        radius: 22
+        color: tile.on ? view.sys.colPrimaryContainer : view.sys.colSurfaceHigh
+        border.color: tile.on ? "transparent"
+                              : Qt.rgba(view.sys.colOutline.r, view.sys.colOutline.g,
+                                        view.sys.colOutline.b, 0.18)
         border.width: 1
         Behavior on color { ColorAnimation { duration: 180 } }
         Behavior on border.color { ColorAnimation { duration: 180 } }
@@ -449,7 +439,7 @@ Item {
         ChargeWave {
             anchors.fill: parent
             radius: parent.radius
-            tint: parent.accent
+            tint: view.sys.colPrimary
             level: parent.waveLevel
             running: parent.wave
         }
@@ -467,19 +457,14 @@ Item {
                 Layout.preferredWidth: 38
                 Layout.preferredHeight: 38
                 radius: 19
-                color: tile.solid ? view.sys.colBg
-                     : tile.on ? tile.accent
-                               : Qt.rgba(1, 1, 1, 0.10)
+                color: tile.on ? view.sys.colPrimary : view.sys.colSurfaceHighest
                 Behavior on color { ColorAnimation { duration: 180 } }
                 scale: miniIconMa.pressed ? 0.9 : (miniIconMa.containsMouse ? 1.07 : 1.0)
                 Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
 
-                // Значок лежит прямо на кружке, и цвет берётся от него: на
-                // акцентном кружке белый по белому не виден вовсе, а на
-                // вывернутом чёрном — наоборот, только белый и виден.
-                readonly property color ink: tile.solid ? "#ffffff"
-                                           : tile.on ? view.sys.fgOn(tile.accent)
-                                                     : "#ffffff"
+                // Значок лежит прямо на кружке, и цвет берётся от него.
+                readonly property color ink: tile.on ? view.sys.colOnPrimary
+                                                     : view.sys.colOnSurfaceVariant
 
                 Text {
                     anchors.centerIn: parent
@@ -523,7 +508,7 @@ Item {
                     text: tile.label
                     color: tile.ink
                     elide: Text.ElideRight
-                    font { family: view.sys.fontFam; pixelSize: 12; bold: true }
+                    font { family: view.sys.fontBody; pixelSize: 12; weight: Font.DemiBold }
                 }
                 Text {
                     Layout.fillWidth: true
@@ -532,11 +517,11 @@ Item {
                     // На залитой плитке приглушаем не общим colMuted — тот
                     // построен от цвета текста темы, то есть от белого, и на
                     // белом фоне выцветает в ничто.
-                    color: tile.solid
-                           ? Qt.rgba(tile.ink.r, tile.ink.g, tile.ink.b, 0.6)
-                           : view.sys.colMuted
+                    color: tile.on
+                           ? Qt.rgba(tile.ink.r, tile.ink.g, tile.ink.b, 0.7)
+                           : view.sys.colOnSurfaceVariant
                     elide: Text.ElideRight
-                    font { family: view.sys.fontFam; pixelSize: 10 }
+                    font { family: view.sys.fontBody; pixelSize: 10 }
                 }
             }
         }

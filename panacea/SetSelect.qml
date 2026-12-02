@@ -22,14 +22,17 @@ RowLayout {
         text: sel.label
         color: sel.sys.colFg
         elide: Text.ElideRight
-        font { family: sel.sys.fontBody; pixelSize: sel.sys.fontSize - 1 }
+        font { family: sel.sys.fontBody; pixelSize: sel.sys.fontSize - 1; weight: Font.Medium }
     }
 
     Rectangle {
-        Layout.preferredWidth: segs.implicitWidth + 6
+        Layout.preferredWidth: segs.implicitWidth + 8
         Layout.preferredHeight: 30
-        radius: 10
-        color: Qt.rgba(sel.sys.colFg.r, sel.sys.colFg.g, sel.sys.colFg.b, 0.07)
+        radius: 15
+        color: sel.sys.colSurfaceHighest
+        border.width: 1
+        border.color: Qt.rgba(sel.sys.colOutline.r, sel.sys.colOutline.g,
+                              sel.sys.colOutline.b, 0.3)
 
         RowLayout {
             id: segs
@@ -45,20 +48,19 @@ RowLayout {
 
                     Layout.preferredWidth: segText.implicitWidth + 20
                     Layout.preferredHeight: 24
-                    radius: 8
+                    radius: 12
                     color: seg.active
-                           ? Qt.rgba(sel.sys.colOn.r, sel.sys.colOn.g, sel.sys.colOn.b, 0.30)
-                           : (segMa.containsMouse
-                              ? Qt.rgba(sel.sys.colFg.r, sel.sys.colFg.g, sel.sys.colFg.b, 0.08)
-                              : "transparent")
+                           ? sel.sys.colPrimaryContainer
+                           : (segMa.containsMouse ? sel.sys.colHover : "transparent")
                     Behavior on color { ColorAnimation { duration: sel.sys.animFade } }
 
                     Text {
                         id: segText
                         anchors.centerIn: parent
                         text: seg.modelData.text
-                        color: seg.active ? sel.sys.colFg : sel.sys.colMuted
-                        font { family: sel.sys.fontBody; pixelSize: sel.sys.fontSize - 3 }
+                        color: seg.active ? sel.sys.colOnPrimaryContainer : sel.sys.colOnSurfaceVariant
+                        font { family: sel.sys.fontBody; pixelSize: sel.sys.fontSize - 3;
+                               weight: seg.active ? Font.Medium : Font.Normal }
                     }
 
                     MouseArea {

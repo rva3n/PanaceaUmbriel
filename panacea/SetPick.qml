@@ -49,17 +49,20 @@ ColumnLayout {
             text: pick.label
             color: pick.sys.colFg
             elide: Text.ElideRight
-            font { family: pick.sys.fontBody; pixelSize: pick.sys.fontSize - 1 }
+            font { family: pick.sys.fontBody; pixelSize: pick.sys.fontSize - 1; weight: Font.Medium }
         }
 
         Rectangle {
             Layout.preferredWidth: Math.min(260, Math.max(140, curText.implicitWidth + 44))
-            Layout.preferredHeight: 30
-            radius: 10
-            color: headMa.containsMouse || pick.open
-                   ? Qt.rgba(pick.sys.colFg.r, pick.sys.colFg.g, pick.sys.colFg.b, 0.12)
-                   : Qt.rgba(pick.sys.colFg.r, pick.sys.colFg.g, pick.sys.colFg.b, 0.07)
-            Behavior on color { ColorAnimation { duration: pick.sys.animFade } }
+            Layout.preferredHeight: 32
+            radius: 16
+            color: pick.sys.colSurfaceHighest
+            border.width: 1
+            border.color: headMa.containsMouse || pick.open
+                          ? pick.sys.colPrimary
+                          : Qt.rgba(pick.sys.colOutline.r, pick.sys.colOutline.g,
+                                    pick.sys.colOutline.b, 0.32)
+            Behavior on border.color { ColorAnimation { duration: pick.sys.animFade } }
 
             Text {
                 id: curText
@@ -102,8 +105,11 @@ ColumnLayout {
               + (pick.searchable ? 38 : 0) : 0
         clip: true
         visible: Layout.preferredHeight > 0
-        radius: 12
-        color: Qt.rgba(pick.sys.colFg.r, pick.sys.colFg.g, pick.sys.colFg.b, 0.05)
+        radius: 20
+        color: pick.sys.colSurfaceContainer
+        border.width: 1
+        border.color: Qt.rgba(pick.sys.colOutline.r, pick.sys.colOutline.g,
+                              pick.sys.colOutline.b, 0.2)
         Behavior on Layout.preferredHeight {
             NumberAnimation { duration: pick.sys.animFade; easing.type: Easing.OutCubic }
         }
@@ -141,12 +147,10 @@ ColumnLayout {
 
                 width: list.width
                 height: 28
-                radius: 8
+                radius: 14
                 color: pick.value === opt.oid
-                       ? Qt.rgba(pick.sys.colOn.r, pick.sys.colOn.g, pick.sys.colOn.b, 0.25)
-                       : (optMa.containsMouse
-                          ? Qt.rgba(pick.sys.colFg.r, pick.sys.colFg.g, pick.sys.colFg.b, 0.08)
-                          : "transparent")
+                       ? pick.sys.colPrimaryContainer
+                       : (optMa.containsMouse ? pick.sys.colSurfaceHigh : "transparent")
 
                 Text {
                     anchors.fill: parent
@@ -154,7 +158,8 @@ ColumnLayout {
                     anchors.rightMargin: 10
                     verticalAlignment: Text.AlignVCenter
                     text: pick.textOf(opt.modelData)
-                    color: pick.value === opt.oid ? pick.sys.colFg : pick.sys.colMuted
+                    color: pick.value === opt.oid ? pick.sys.colOnPrimaryContainer
+                                                  : pick.sys.colOnSurfaceVariant
                     elide: Text.ElideRight
                     font { family: pick.sys.fontBody; pixelSize: pick.sys.fontSize - 3 }
                 }

@@ -13,8 +13,11 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: body.implicitHeight + 44
-    radius: 18
-    color: Qt.rgba(head.sys.colFg.r, head.sys.colFg.g, head.sys.colFg.b, 0.045)
+    radius: 24
+    color: head.sys.colSurfaceHigh
+    border.width: 1
+    border.color: Qt.rgba(head.sys.colOutline.r, head.sys.colOutline.g,
+                          head.sys.colOutline.b, 0.16)
 
     ColumnLayout {
         id: body
@@ -27,12 +30,12 @@ Rectangle {
             Layout.preferredWidth: 58
             Layout.preferredHeight: 58
             radius: 29
-            color: Qt.rgba(head.sys.colOn.r, head.sys.colOn.g, head.sys.colOn.b, 0.16)
+            color: head.sys.colPrimaryContainer
 
             Text {
                 anchors.centerIn: parent
                 text: head.glyph
-                color: head.sys.colOn
+                color: head.sys.colOnPrimaryContainer
                 font { family: head.sys.fontFam; pixelSize: 26 }
             }
         }
@@ -42,7 +45,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             text: head.title
             color: head.sys.colFg
-            font { family: head.sys.fontDisplay; pixelSize: head.sys.fontSize + 6 }
+            font { family: head.sys.fontDisplay; pixelSize: head.sys.fontSize + 6; weight: Font.DemiBold }
         }
 
         Text {
@@ -50,7 +53,7 @@ Rectangle {
             visible: head.sub.length > 0
             horizontalAlignment: Text.AlignHCenter
             text: head.sub
-            color: head.sys.colMuted
+            color: head.sys.colOnSurfaceVariant
             wrapMode: Text.WordWrap
             font { family: head.sys.fontBody; pixelSize: head.sys.fontSize - 3 }
         }

@@ -13,8 +13,11 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: inner.implicitHeight + pad * 2
-    radius: 18
-    color: Qt.rgba(card.sys.colFg.r, card.sys.colFg.g, card.sys.colFg.b, 0.045)
+    radius: 24
+    color: card.sys.colSurfaceHigh
+    border.width: 1
+    border.color: Qt.rgba(card.sys.colOutline.r, card.sys.colOutline.g,
+                          card.sys.colOutline.b, 0.16)
 
     ColumnLayout {
         id: inner

@@ -32,11 +32,11 @@ ColumnLayout {
             text: sl.label
             color: sl.sys.colFg
             elide: Text.ElideRight
-            font { family: sl.sys.fontBody; pixelSize: sl.sys.fontSize - 1 }
+            font { family: sl.sys.fontBody; pixelSize: sl.sys.fontSize - 1; weight: Font.Medium }
         }
         Text {
             text: sl.valueText
-            color: sl.sys.colMuted
+            color: sl.sys.colOnSurfaceVariant
             font { family: sl.sys.fontBody; pixelSize: sl.sys.fontSize - 2 }
         }
     }
@@ -65,29 +65,29 @@ ColumnLayout {
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width
-            height: 6
-            radius: 3
-            color: Qt.rgba(sl.sys.colFg.r, sl.sys.colFg.g, sl.sys.colFg.b, 0.10)
+            height: 16
+            radius: 8
+            color: sl.sys.colSurfaceHighest
+            border.width: 1
+            border.color: Qt.rgba(sl.sys.colOutline.r, sl.sys.colOutline.g,
+                                  sl.sys.colOutline.b, 0.28)
 
             Rectangle {
                 width: parent.width * bar.frac
                 height: parent.height
                 radius: parent.radius
-                color: sl.sys.colOn
+                color: sl.sys.colPrimary
             }
         }
 
-        // Кружок ручки не выходит за края дорожки: на минимуме и максимуме
-        // он упирается в них, а не свисает половиной наружу.
+        // Ручка Material 3: узкая вертикальная полоса поверх дорожки.
         Rectangle {
-            width: 14
-            height: 14
-            radius: 7
+            width: 4
+            height: 24
+            radius: 2
             anchors.verticalCenter: parent.verticalCenter
-            x: Math.max(0, Math.min(bar.width - width, bar.width * bar.frac - width / 2))
-            color: sl.sys.colOn
-            border.width: 2
-            border.color: Qt.lighter(sl.sys.colOn, 1.6)
+            x: Math.max(2, Math.min(bar.width - width - 2, bar.width * bar.frac - width / 2))
+            color: sl.sys.colPrimary
         }
 
         // Зона нажатия шире дорожки: попасть в шестипиксельную полоску

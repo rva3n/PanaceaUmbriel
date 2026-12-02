@@ -199,10 +199,13 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 36
-                radius: 12
-                color: Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b,
-                               searchInput.activeFocus ? 0.12 : 0.07)
-                Behavior on color { ColorAnimation { duration: view.sys.animFade } }
+                radius: 18
+                color: view.sys.colSurfaceHighest
+                border.width: 1
+                border.color: searchInput.activeFocus ? view.sys.colPrimary
+                              : Qt.rgba(view.sys.colOutline.r, view.sys.colOutline.g,
+                                         view.sys.colOutline.b, 0.28)
+                Behavior on border.color { ColorAnimation { duration: view.sys.animFade } }
 
                 Text {
                     id: searchIcon
@@ -277,18 +280,11 @@ Item {
                     width: nav.width
                     height: shown ? 42 : 0
                     visible: shown
-                    radius: 13
+                    radius: 20
                     color: navItem.active
-                           ? Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.16)
-                           : (navMa.containsMouse
-                              ? Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b, 0.07)
-                              : "transparent")
-                    border.width: 1
-                    border.color: navItem.active
-                                  ? Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.35)
-                                  : "transparent"
+                           ? view.sys.colSecondaryContainer
+                           : (navMa.containsMouse ? view.sys.colSurfaceHigh : "transparent")
                     Behavior on color { ColorAnimation { duration: view.sys.animFade } }
-                    Behavior on border.color { ColorAnimation { duration: view.sys.animFade } }
 
                     RowLayout {
                         anchors.fill: parent
@@ -299,13 +295,15 @@ Item {
                         Rectangle {
                             Layout.preferredWidth: 28
                             Layout.preferredHeight: 28
-                            radius: 9
-                            color: Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b, 0.08)
+                            radius: 14
+                            color: navItem.active ? view.sys.colPrimaryContainer
+                                                  : view.sys.colSurfaceHighest
 
                             Text {
                                 anchors.centerIn: parent
                                 text: String.fromCodePoint(navItem.modelData.g)
-                                color: navItem.active ? view.sys.colOn : view.sys.colMuted
+                                color: navItem.active ? view.sys.colOnPrimaryContainer
+                                                      : view.sys.colOnSurfaceVariant
                                 font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 1 }
                             }
                         }
@@ -313,9 +311,11 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: navItem.modelData.title
-                            color: navItem.active ? view.sys.colFg : view.sys.colMuted
+                            color: navItem.active ? view.sys.colOnSecondaryContainer
+                                                  : view.sys.colOnSurfaceVariant
                             elide: Text.ElideRight
-                            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 1 }
+                            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 1;
+                                   weight: navItem.active ? Font.Medium : Font.Normal }
                         }
                     }
 
@@ -351,17 +351,17 @@ Item {
 
                         Layout.preferredWidth: 34
                         Layout.preferredHeight: 28
-                        radius: 9
+                        radius: 14
                         opacity: navArrow.armed ? 1 : 0.35
                         color: arrowMa.containsMouse && navArrow.armed
-                               ? Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b, 0.12)
-                               : Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b, 0.06)
+                               ? view.sys.colSurfaceHighest
+                               : view.sys.colSurfaceHigh
                         Behavior on color { ColorAnimation { duration: view.sys.animFade } }
 
                         Text {
                             anchors.centerIn: parent
                             text: String.fromCodePoint(navArrow.modelData.g)
-                            color: view.sys.colFg
+                            color: view.sys.colOnSurfaceVariant
                             font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 3 }
                         }
 
@@ -392,15 +392,17 @@ Item {
                         readonly property bool selected: view.tab === modelData.index
                         Layout.preferredWidth: Math.max(96, pageTabLabel.implicitWidth + 24)
                         Layout.preferredHeight: 32
-                        radius: 10
-                        color: selected ? Qt.rgba(view.sys.colOn.r, view.sys.colOn.g, view.sys.colOn.b, 0.18)
-                                        : Qt.rgba(view.sys.colFg.r, view.sys.colFg.g, view.sys.colFg.b, 0.06)
+                        radius: 16
+                        color: selected ? view.sys.colPrimaryContainer : view.sys.colSurfaceHigh
+                        Behavior on color { ColorAnimation { duration: view.sys.animFade } }
                         Text {
                             id: pageTabLabel
                             anchors.centerIn: parent
                             text: pageTab.modelData.title
-                            color: pageTab.selected ? view.sys.colFg : view.sys.colMuted
-                            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 2 }
+                            color: pageTab.selected ? view.sys.colOnPrimaryContainer
+                                                    : view.sys.colOnSurfaceVariant
+                            font { family: view.sys.fontBody; pixelSize: view.sys.fontSize - 2;
+                                   weight: pageTab.selected ? Font.Medium : Font.Normal }
                         }
                         MouseArea {
                             anchors.fill: parent
