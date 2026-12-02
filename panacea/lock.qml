@@ -44,8 +44,6 @@ ShellRoot {
         onFileChanged: reload()
         adapter: JsonAdapter {
             property int  lockBlur: 32
-            property bool lockShowMedia: true
-            property bool lockShowNotif: true
             property string lockHint: ""
         }
     }

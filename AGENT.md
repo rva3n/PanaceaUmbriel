@@ -32,9 +32,16 @@ Branches: `main` and `umbriel` are kept in sync; push both.
   opens `SetLauncher` AI settings (`aiUrl`/`aiKey`/`aiModel`); settings.json
   is chmod 600.
 - Tray status applets disabled; Discord publishes SNI and shows with Steam.
-- Remaining: Material Symbols migration (84 unique / 149 `fromCodePoint`
-  sites), DotIcon weather, `nothing_*.png` wallpapers, settings cleanup,
-  user's own features.
+- - Icon decision: the full Material Symbols swap is rejected — 168 unique
+  old codepoints, 361 sites (96 literal PUA chars), 2423 BMP overlaps and
+  7 brand glyphs with no Material equivalent. Nerd MDI stays for icons;
+  DotIcon weather uses Material Symbols Rounded. Fixed Discord's missing
+  `0xF392` -> `0xF066F`.
+- Settings cleanup: `uiSounds` is a real adapter key, `animBounce` default
+  79, dead `colFg`/lock keys removed, defaultCfg now covers language,
+  search, VPN prefs and all feat flags, stale Nothing comments fixed.
+- Remaining: `nothing_*.png` local wallpapers (left intentionally),
+  settings page trims, user's own features.
 - M3 palette from the current wallpaper via matugen:
   `panacea/scripts/gen_palette.sh` → `~/.cache/panacea/palette.json`.
   Low-saturation wallpapers use `scheme-neutral`; colour wallpapers use

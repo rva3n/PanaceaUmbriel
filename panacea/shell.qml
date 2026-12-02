@@ -43,7 +43,6 @@ PanelWindow {
             property string fontFam: "JetBrainsMono Nerd Font"
             property int    fontSize: 15
             property int    iconSize: 17
-            property string colFg:    "#ffffff"
             property real   mutedAlpha: 0.45
             property string colOn:    "#3b82f6"
             property int    pillH:  38
@@ -94,7 +93,9 @@ PanelWindow {
             property string clockDateFmt: "d MMMM"
 
             // ---------------------------------------------- Appearance
-            // Тема палитры. "nothing" — основной облик
+            // Запасная тема палитры ("m3"): живые цвета приходят из палитры
+            // обоев (matugen), а сюда смотрим, только если её ещё нет.
+            // "nothing" остаётся лишь старым значением в чужих настройках.
             property string themeId: "m3"
             // текстовый шрифт и шрифт заголовков
             property string fontBody: "Google Sans Flex"
@@ -118,6 +119,11 @@ PanelWindow {
             property int    notifTimeout: 5000       // обычные, мс
             property int    notifCritTimeout: 0      // 0 — висят до ответа
             property bool   notifPreview: true       // текст в свёрнутом виде
+
+            // ---------------------------------------------- Sounds
+            // Звуки событий: зарядка, Bluetooth, скриншоты, голосовой ввод.
+            // Выключатель стоит на вкладке «Оформление».
+            property bool   uiSounds: true
 
             // ---------------------------------------------- Lock Screen
             property int    lockBlur: 32
@@ -444,15 +450,17 @@ PanelWindow {
     readonly property var defaultCfg: ({
         fontFam: "JetBrainsMono Nerd Font", fontBody: "Google Sans Flex",
         fontDisplay: "Google Sans Flex", fontSize: 15, iconSize: 17,
-        colFg: "#ffffff", colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
+        colOn: "#ffffff", mutedAlpha: 0.45, themeId: "m3",
         spacingUnit: 8, smallRadius: 10,
         pillH: 38, pillPos: "top", pillScreen: "auto", pillAutoHide: false, pillExpandOnClick: false, pillOverlay: true,
         pillKeepVisible: false, closePanaceaFirst: true,
         pillDrag: false, panelW: 540,
+        lang: "en", searchEngine: "duckduckgo", agentEventFilter: "all",
+        vpnPreferredClient: "", vpnPreferred: "",
         monOverrides: "",
         notchMode: true, notchFlare: 12, collapsedW: 260, expandedH: 620,
         islandGap: 12, islandRadius: 0,
-        reduceMotion: false, animMove: 230, animFade: 200, animHover: 150, animBounce: 0,
+        reduceMotion: false, animMove: 230, animFade: 200, animHover: 150, animBounce: 79,
         clock12: false, clockSeconds: false, clockWeekday: true,
         clockTz: "auto", clockDateFmt: "d MMMM",
         notifDnd: false, notifTimeout: 5000, notifCritTimeout: 0, notifPreview: true,
@@ -465,7 +473,13 @@ PanelWindow {
         keyboardLayouts: "us,ru", keyboardVariants: ",", keyboardOptions: "grp:alt_shift_toggle",
         recFps: 60, recDir: "~/Videos", recSysAudio: false, recMic: false, recMicDevice: "",
         weatherKey: "", weatherCity: "", weatherUnits: "metric",
-        weatherOnIsland: false, systemLoadOnIsland: false, keyboardLayoutMap: "", featWidgets: false,
+        weatherOnIsland: false, systemLoadOnIsland: false, keyboardLayoutMap: "",
+        featLauncher: true, featLaunchpad: true, featPlayer: true, featWifi: true,
+        featBluetooth: true, featClipboard: true, featNotifications: true,
+        featCalendar: true, featThemes: true, featRecord: true, featFiles: true,
+        featMedia: true, featVault: true, featLock: true, featAudio: true,
+        featPowerProfiles: true, featOsd: true, featPowermenu: true, featPolkit: true,
+        featWidgets: false,
         widgetClockMode: "analog", widgetRightMode: "weather", widgetProgressMode: "day",
         widgetMusic: true,
         widgetScratchpad: true,
