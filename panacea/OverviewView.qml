@@ -51,6 +51,9 @@ FocusScope {
 
     // app_id -> иконка из desktop-файла; если нет — сам app_id.
     function appIconFor(cls) {
+        // desktop-файлы приходят асинхронно: без этой зависимости привязка
+        // посчиталась бы один раз с пустым списком и осталась с app_id.
+        var rev = view.sys.deRev;
         var entry = null;
         try { entry = DesktopEntries.byId ? DesktopEntries.byId(cls) : null; } catch (e) {}
         var icon = entry && entry.icon ? entry.icon : cls;
@@ -267,8 +270,9 @@ FocusScope {
                             model: parent.apps.slice(0, 6)
 
                             Rectangle {
+                                id: badge
                                 required property string modelData
-                                width: 22; height: 22; radius: 11
+                                width: 24; height: 24; radius: 12
                                 color: view.sys.colSurfaceHighest
                                 border.color: view.sys.colOutlineVariant
                                 border.width: 1
@@ -276,11 +280,11 @@ FocusScope {
                                 Image {
                                     anchors.fill: parent
                                     anchors.margins: 3
-                                    source: view.appIconFor(modelData)
+                                    source: view.appIconFor(badge.modelData)
                                     fillMode: Image.PreserveAspectFit
                                     asynchronous: true
-                                    sourceSize.width: 32
-                                    sourceSize.height: 32
+                                    sourceSize.width: 36
+                                    sourceSize.height: 36
                                     visible: status === Image.Ready
                                 }
                             }

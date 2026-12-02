@@ -31,6 +31,10 @@ Text {
     font.family: "Google Sans Flex"
     font.pixelSize: dt.size
     font.weight: Font.Medium
+    // Табличные цифры: ширина знака не зависит от того, какая это цифра.
+    // Иначе часы в острове каждую секунду меняли ширину, а вместе с ними
+    // пересчитывался implicitWidth всей капсулы.
+    font.features: ({ "tnum": 1 })
     verticalAlignment: Text.AlignVCenter
     wrapMode: Text.NoWrap
 }

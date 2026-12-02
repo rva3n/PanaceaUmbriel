@@ -3905,6 +3905,37 @@ PanelWindow {
         root.wsList = a;
     }
 
+    // -------------------------------------- приложения на столах (пилюля)
+    // Окна берём из Compositor.toplevels: под Umbriel это уже единый список
+    // с geo.ws и geo.cls. Иконку ищем по app_id в desktop-файлах, но они
+    // подгружаются асинхронно: пока списка нет, byId молча возвращает null.
+    // deRev дёргает привязки иконок, когда записи наконец пришли, — иначе
+    // Image так и остался бы с именем класса вместо картинки.
+    property int deRev: 0
+    Connections {
+        target: DesktopEntries.applications
+        function onValuesChanged() { root.deRev++ }
+    }
+    function appsOnWs(wsId) {
+        var ts = Compositor.toplevels || [];
+        var out = [], seen = {};
+        for (var i = 0; i < ts.length; i++) {
+            var g = ts[i] && ts[i].geo;
+            if (!g || g.ws !== wsId) continue;
+            var cls = String(g.cls || "");
+            if (!cls || seen[cls]) continue;
+            seen[cls] = 1; out.push(cls);
+        }
+        return out;
+    }
+    function iconForClass(cls) {
+        var rev = root.deRev; // re-evaluate when desktop entries arrive
+        var entry = null;
+        try { entry = DesktopEntries.byId ? DesktopEntries.byId(String(cls)) : null; } catch (e) {}
+        var icon = entry && entry.icon ? entry.icon : String(cls);
+        return icon ? Quickshell.iconPath(icon, true) : "";
+    }
+
     // -------------------------------------------------- раскладка клавиатуры
     property string kbLayout: Compositor.keyboardLayout
     Process {
@@ -6404,14 +6435,16 @@ PanelWindow {
             // просвет между часами и крайними группами
             readonly property real armGap: 22
 
-            // Место под точки столов: пять слотов по шесть пикселей, просветы
-            // между ними и надбавка на текущий стол — он растекается в полосу
-            // и шире остальных.
+            // Место под столы: пять слотов по десять пикселей, просветы между
+            // ними и надбавка на текущий стол — он растекается в полосу и
+            // шире пустого слота. Занятые столы рисуются иконками и могут
+            // оказаться шире резерва — это нормально: резерв держит минимум,
+            // чтобы остров не прыгал, пока столы пустые.
             readonly property int wsSlots: 5
             readonly property real wsReserve:
-                nothingCapsule.wsSlots * 6
+                nothingCapsule.wsSlots * 10
                 + (nothingCapsule.wsSlots - 1) * nLeft.spacing
-                + (17 - 6)
+                + (17 - 10)
             // Обе группы получают ширину по большей из них: без этого часы
             // считались бы центром пустого места, а не острова.
             readonly property real arm:
@@ -6456,7 +6489,7 @@ PanelWindow {
                 // столов не больше пяти, теперь не меняется ничего.
                 Item {
                     Layout.preferredWidth: Math.max(wsRow.implicitWidth, nothingCapsule.wsReserve)
-                    Layout.preferredHeight: 6
+                    Layout.preferredHeight: 16
                     Layout.alignment: Qt.AlignVCenter
 
                     RowLayout {
@@ -6468,13 +6501,23 @@ PanelWindow {
                 Repeater {
                     model: root.wsList
 
-                    Rectangle {
+                    Item {
+                        id: wsDot
                         required property var modelData
                         readonly property bool here: modelData === root.wsId
+                        // Приложения стола: в ряду помещается три иконки,
+                        // остальные просто не влезают. Пустой стол остаётся
+                        // точкой и места занятого не занимает.
+                        readonly property var apps: root.appsOnWs(modelData)
+                        readonly property bool occupied: apps.length > 0
+                        readonly property int chipCount: Math.min(3, apps.length)
+                        readonly property real chipsW:
+                            chipCount * 14 + Math.max(0, chipCount - 1) * 2
+
                         // Ширину держим своим свойством: Behavior не вешается
-                        // на присоединённые Layout.*, а растекание точки в
-                        // полосу без анимации — просто подмена картинки.
-                        property real len: here ? 17 : 6
+                        // на присоединённые Layout.*, а смена точки на иконки
+                        // без анимации — просто подмена картинки.
+                        property real len: occupied ? chipsW : (here ? 17 : 10)
 
                         // Анимация включается после того, как точка встала на
                         // место. Иначе появление нового стола проигрывается
@@ -6484,30 +6527,100 @@ PanelWindow {
                         Component.onCompleted: settled = true
 
                         Layout.preferredWidth: len
-                        Layout.preferredHeight: 6
+                        Layout.preferredHeight: 16
                         Layout.alignment: Qt.AlignVCenter
-                        radius: 3
-                        color: root.colFg
-                        opacity: here ? 1 : (wsMa.containsMouse ? 0.6 : 0.3)
 
                         Behavior on len {
-                            enabled: settled
+                            enabled: wsDot.settled
                             NumberAnimation { duration: root.animMs; easing.type: Easing.OutCubic }
                         }
-                        Behavior on opacity {
-                            enabled: settled
-                            NumberAnimation { duration: root.animFast }
+
+                        // Пустой неактивный стол — точка восемь пикселей.
+                        Rectangle {
+                            anchors.centerIn: parent
+                            visible: !wsDot.occupied && !wsDot.here
+                            width: 8
+                            height: 8
+                            radius: 4
+                            color: root.colFg
+                            opacity: wsMa.containsMouse ? 0.7 : 0.35
+                            Behavior on opacity {
+                                enabled: wsDot.settled
+                                NumberAnimation { duration: root.animFast }
+                            }
+                        }
+
+                        // Текущий пустой — полоса, как и раньше.
+                        Rectangle {
+                            anchors.centerIn: parent
+                            visible: !wsDot.occupied && wsDot.here
+                            width: 17
+                            height: 8
+                            radius: 4
+                            color: root.colFg
+                        }
+
+                        // Занятый стол — иконки приложений. Под ними
+                        // подчёркивание текущего стола: белая полоска поверх
+                        // ряда, а не вместо него.
+                        Row {
+                            id: wsChips
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            visible: wsDot.occupied
+                            spacing: 2
+
+                            Repeater {
+                                model: wsDot.apps.slice(0, 3)
+
+                                Rectangle {
+                                    id: wsChip
+                                    required property string modelData
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    color: root.colSurfaceHigh
+                                    opacity: wsDot.here ? 1 : (wsMa.containsMouse ? 1 : 0.85)
+                                    Behavior on opacity {
+                                        enabled: wsDot.settled
+                                        NumberAnimation { duration: root.animFast }
+                                    }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 12
+                                        height: 12
+                                        source: root.iconForClass(wsChip.modelData)
+                                        sourceSize.width: 28
+                                        sourceSize.height: 28
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                        smooth: true
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.topMargin: 14
+                            visible: wsDot.occupied && wsDot.here
+                            width: wsChips.implicitWidth
+                            height: 2
+                            radius: 1
+                            color: root.colOn
                         }
 
                         MouseArea {
                             id: wsMa
                             anchors.fill: parent
-                            // по точке в шесть пикселей не попасть мышью,
+                            // по точке в десять пикселей не попасть мышью,
                             // поэтому цель шире самой точки
                             anchors.margins: -5
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.gotoWorkspace(modelData)
+                            onClicked: root.gotoWorkspace(wsDot.modelData)
                         }
                     }
                 }

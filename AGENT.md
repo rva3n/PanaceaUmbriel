@@ -45,7 +45,8 @@ Branches: `main` and `umbriel` are kept in sync; push both.
 - M3 palette from the current wallpaper via matugen:
   `panacea/scripts/gen_palette.sh` → `~/.cache/panacea/palette.json`.
   Low-saturation wallpapers use `scheme-neutral`; colour wallpapers use
-  `scheme-expressive`. The shell watches the file and recolors live.
+  `scheme-tonal-spot` (hue-preserving). The shell watches the file and recolors
+  live. Expressive was rejected: it rotated warm wallpapers to a blue primary.
 - Google Sans Flex is `fontBody`/`fontDisplay`; `fontFam` remains
   JetBrainsMono Nerd Font because it renders Nerd icons.
 - `m3` is the fallback theme id; no hardcoded dark blue.
