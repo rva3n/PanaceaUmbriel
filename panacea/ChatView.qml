@@ -8,9 +8,6 @@ Item {
     id: view
     required property var sys
     implicitHeight: 520
-    property string service: sys.islandChatService
-    onServiceChanged: sys.islandChatService = service
-    Connections { target: view.sys; function onIslandChatServiceChanged() { if (view.service !== view.sys.islandChatService) view.service = view.sys.islandChatService; } }
     property var attachments: []
     property bool busy: false
     property string payload: ""
@@ -59,53 +56,45 @@ Item {
         attachments = []; input.text = ""; busy = true;
         request.stdinEnabled = true; request.running = true;
     }
-    readonly property var services: ({gemini:"https://gemini.google.com/", chatgpt:"https://chatgpt.com/", deepseek:"https://chat.deepseek.com/"})
     ColumnLayout {
         anchors.fill: parent
         spacing: 10
-        Row {
-            Layout.alignment: Qt.AlignLeft
+        RowLayout {
+            Layout.fillWidth: true
             spacing: 4
-            Repeater {
-                model: [{id:"chat", name:view.sys.tr("Остров"), glyph:0xF0642},{id:"gemini", name:"Gemini", glyph:0xF059F},{id:"chatgpt", name:"ChatGPT", glyph:0xF059F},{id:"deepseek", name:"DeepSeek", glyph:0xF059F}]
-                delegate: Rectangle {
-                    required property var modelData
-                    width: serviceName.implicitWidth + 35
-                    height: 32; radius: 16
-                    color: view.service === modelData.id ? Qt.rgba(1,1,1,0.12) : "transparent"
-                    Row {
-                        anchors.centerIn: parent; spacing: 6
-                        Text { anchors.verticalCenter: parent.verticalCenter; visible: modelData.id === "chat"; text: "✦"; color: view.service === modelData.id ? view.sys.colFg : view.sys.colMuted; font.pixelSize: 16 }
-                        Glyph { anchors.verticalCenter: parent.verticalCenter; visible: modelData.id !== "chat"; glyph: String.fromCodePoint(modelData.glyph); fontFam: view.sys.fontFam; size: 16; color: view.service === modelData.id ? view.sys.colFg : view.sys.colMuted }
-                        Text { id: serviceName; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; color: view.sys.colFg; font { family: view.sys.fontBody; pixelSize: 11; bold: true } }
-                    }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: view.service = modelData.id }
+            Text {
+                text: "✦"
+                color: view.sys.colFg
+                font.pixelSize: 16
+            }
+            Text {
+                Layout.fillWidth: true
+                text: view.sys.tr("Чат")
+                color: view.sys.colFg
+                font { family: view.sys.fontDisplay; pixelSize: 13; bold: true }
+            }
+            Rectangle {
+                Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14
+                color: gearMouse.containsMouse ? Qt.rgba(1,1,1,0.14) : "transparent"
+                Glyph {
+                    anchors.centerIn: parent
+                    glyph: String.fromCodePoint(0xF0493)   // md-cog
+                    fontFam: view.sys.fontFam
+                    size: 16
+                    color: view.sys.colMuted
                 }
-            }
-        }
-        Item {
-            Layout.fillWidth: true; Layout.fillHeight: true
-            visible: view.service !== "chat"
-            Loader {
-                id: webLoader
-                anchors.fill: parent
-                // The startup wrapper supplies the argv workaround required by QtWebEngine.
-                active: view.service !== "chat" && Quickshell.env("PANACEA_WEBENGINE_READY") === "1"
-                source: "IslandWebView.qml"
-                onLoaded: { item.url = view.services[view.service]; }
-            }
-            Connections { target: view; function onServiceChanged() { if (webLoader.item && view.service !== "chat") webLoader.item.url = view.services[view.service]; } }
-            Column {
-                anchors.centerIn: parent; width: parent.width - 30; spacing: 12
-                visible: !webLoader.active || webLoader.status === Loader.Error
-                Text { width: parent.width; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: view.sys.colMuted; text: view.sys.tr("Встроенный браузер недоступен. Откройте сервис в обычном браузере.") }
-                Button { anchors.horizontalCenter: parent.horizontalCenter; text: view.sys.tr("Открыть") + " " + view.service; onClicked: Qt.openUrlExternally(view.services[view.service]) }
+                MouseArea {
+                    id: gearMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: view.sys.openSettingsAt("launch")
+                }
             }
         }
         ScrollView {
             id: scroll
             Layout.fillWidth: true; Layout.fillHeight: true
-            visible: view.service === "chat"
             contentWidth: availableWidth
             Column {
                 width: scroll.availableWidth; spacing: 10
@@ -133,7 +122,7 @@ Item {
             onContentHeightChanged: if (contentItem) contentItem.contentY = Math.max(0, contentHeight - availableHeight)
         }
         RowLayout {
-            visible: view.service === "chat" && view.attachments.length > 0
+            visible: view.attachments.length > 0
             Layout.fillWidth: true
             Text { Layout.fillWidth: true; text: view.sys.tr("Прикреплено файлов:") + " " + view.attachments.length; color: view.sys.colMuted }
             Text { text: "×"; color: view.sys.colMuted; font.pixelSize: 18; MouseArea { anchors.fill: parent; anchors.margins: -5; onClicked: view.attachments = [] } }
@@ -142,7 +131,6 @@ Item {
             Layout.fillWidth: true
             Layout.leftMargin: 8; Layout.rightMargin: 8
             Layout.preferredHeight: Math.max(50, Math.min(110, input.contentHeight + 20))
-            visible: view.service === "chat"
             radius: height / 2
             color: Qt.rgba(1, 1, 1, 0.07)
             border.width: 1
@@ -189,7 +177,7 @@ Item {
         anchors.centerIn: parent
         width: parent.width - 60
         spacing: 8
-        visible: view.service === "chat" && view.sys.islandChatMessages.length === 0 && view.visibleEvents.length === 0 && !view.busy && !view.pickerOpen
+        visible: view.sys.islandChatMessages.length === 0 && view.visibleEvents.length === 0 && !view.busy && !view.pickerOpen
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: "✦"; color: view.sys.colFg; font.pixelSize: 28 }
         Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: view.sys.tr("Спросите что угодно"); color: view.sys.colFg; font { family: view.sys.fontDisplay; pixelSize: 19; bold: true } }
         Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: view.sys.tr("Добавьте адрес API, модель и ключ в настройках лаунчера."); color: view.sys.colMuted; font.pixelSize: 12 }

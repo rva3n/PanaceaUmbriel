@@ -424,6 +424,15 @@ PanelWindow {
     Binding { target: Compositor; property: "keyboardLayoutMap"; value: root.cfg.keyboardLayoutMap }
     function saveCfgNow() { cfgFile.writeAdapter(); }
 
+    // В settings.json лежит ключ API, поэтому файл не должен быть доступен
+    // на чтение другим пользователям. Пишем его FileView как обычно, а права
+    // чиним после записи и один раз на старте.
+    Process {
+        id: pCfgMode
+        command: ["chmod", "600", Quickshell.env("HOME") + "/.config/panacea/settings.json"]
+    }
+    function secureCfg() { pCfgMode.running = false; pCfgMode.running = true; }
+
     // Заводские значения всего, что правится в окне настроек. Сочетания
     // клавиш сюда не входят: у них свой список и своя кнопка сброса.
     readonly property var defaultCfg: ({
@@ -1453,6 +1462,7 @@ PanelWindow {
     Connections {
         target: cfgFile
         function onSaved() {
+            root.secureCfg();
             root.runGenBinds();
             if (root.keyboardInputPending && Compositor.isHyprland) {
                 root.keyboardInputPending = false;
@@ -1747,7 +1757,6 @@ PanelWindow {
     Timer { interval: 180000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.refreshVpnGeo() }
     property bool chatFilePickerOpen: false
     signal chatFilesPicked(var paths)
-    property string islandChatService: "chat"
     property var islandChatMessages: []
     property var islandAgentEvents: []
     property string page: "main"
@@ -1884,6 +1893,7 @@ PanelWindow {
     // Один обработчик на сигнал: QML второго не допускает, поэтому всё, что
     // должно случиться при запуске, собрано здесь.
     Component.onCompleted: {
+        root.secureCfg();
         fsProbe.restart();
         syncGreeterLocale();
         monReplayTimer.restart();
@@ -2246,20 +2256,6 @@ PanelWindow {
     function closeLauncher() { collapse(); }
     function toggleLauncher() {
         if (launcherOpen) closeLauncher(); else openLauncher();
-    }
-
-    // Агенты открываются из лаунчера, как приложение, — своей строкой в общем
-    // списке. Отдельной кнопки в быстрых настройках нет намеренно: туда ходят
-    // за переключателями, а это справка, к которой обращаются, когда о ней
-    // вспомнили. Искать её там же, где всё остальное, — короче, чем помнить
-    // ещё одно сочетание клавиш.
-    // Растёт на каждое открытие: вид агентов на это подписан и перечитывает
-    // цифры. Само создание вида на это не годится — пока страница не сброшена
-    // на главную, повторное открытие переиспользует уже созданный.
-    property int agentsEpoch: 0
-    function openAgents() {
-        root.agentsEpoch++;
-        togglePage("agents");
     }
 
     // ----------------------------------------------------- стоп-кадр экрана
@@ -4789,7 +4785,6 @@ PanelWindow {
         // Всегда плитки Wi-Fi/Bluetooth, даже когда играет музыка
         function controls(): void { root.togglePage("main"); }
         function chat(): void { root.page = "chat"; root.expanded = true; root.holdOpen = true; }
-        function chatService(name: string): void { if (["chat", "gemini", "chatgpt", "deepseek"].indexOf(name) < 0) return; root.islandChatService = name; root.page = "chat"; root.expanded = true; root.holdOpen = true; }
         function wifi(): void {
             if (root.expanded && root.page === "wifi") { root.collapse(); return; }
             root.togglePage("wifi");
@@ -4862,7 +4857,6 @@ PanelWindow {
         // папку» приводило бы всегда в один и тот же каталог.
         function filesAt(path: string): void { root.openFilesAt(path); }
         function passwords(): void { root.togglePage("vault"); }
-        function agents(): void { root.openAgents(); }
         function media(path: string): void { root.openMedia(path); }
         // переключить выделение области в плеере (то же, что кнопка «Кроп»)
         function mediaCrop(): void { root.mediaCropToggle(); }
@@ -7070,7 +7064,6 @@ PanelWindow {
                            : root.page === "auth"     ? authComp
                            : root.page === "vault"    ? vaultComp
                            : root.page === "vaultsave" ? vaultSaveComp
-                           : root.page === "agents"   ? agentsComp
                                                       : controlsComp
         }
 
@@ -7091,7 +7084,6 @@ PanelWindow {
         Component { id: authComp;     AuthView { sys: root } }
         Component { id: vaultComp;     VaultView { sys: root } }
         Component { id: vaultSaveComp; VaultSaveView { sys: root } }
-        Component { id: agentsComp;    AgentsView { sys: root } }
     }
 
     // ------------------------------------------------ отдельная плавающая панель
