@@ -144,8 +144,10 @@ rounded cards, coloured icon circles, pill search, expressive toggles/sliders).
 5. **Later features** (behind settings flags, mechanics untouched):
    - Pill expands on click, not hover (`cfg.pillExpandOnClick`).
    - App icons per workspace (`Compositor.toplevels` has `geo.ws`/`cls`).
-   - Wallhaven wallpaper browser (random list, filters later); live wallpaper
-     online aggregator (mpvpaper/ffmpeg frames → matugen).
+   - Wallhaven wallpaper browser — done: default source, random SFW list,
+     local tab, downloads via `panacea/scripts/wallhaven.sh`, matugen recolor.
+     Filters and API key/NSFW are later.
+   - Live wallpaper online aggregator (mpvpaper/ffmpeg frames → matugen).
    - AI settings: remove built-in agent UI, add gear for API key + endpoint
      URL (OpenAI-compatible), store locally 600.
    - Discord tray missing (Steam appears): investigate SNI/AppIndicator vs

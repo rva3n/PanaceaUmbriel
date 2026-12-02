@@ -33,6 +33,16 @@ Item {
     // Вкладка: "still" — обычные обои, "live" — видео. Модель, скрипт и
     // подписи меняются вместе с ней, карусель остаётся той же.
     property string mode: "still"
+    // Источник: "wallhaven" — случайная подборка из сети, "local" — свои
+    // файлы. Wallhaven открывается по умолчанию, локальные остаются вкладкой.
+    property string source: "wallhaven"
+    readonly property bool remote: view.source === "wallhaven"
+    property int whPage: 1
+    property bool whLoading: false
+    property bool whAppending: false
+    property bool whReady: false
+    property string whError: ""
+    property string whActiveId: ""
     // Накопитель колеса: мышь и тачпад сыплют десятками мелких событий, и по
     // одной карточке на каждое лента пролетала мимо. Шагаем, только когда
     // накопилось на щелчок (120 единиц), и не чаще одного шага за паузу.
@@ -52,7 +62,11 @@ Item {
 
     focus: true
     Component.onCompleted: {
-        reload(); view.target = 0; forceActiveFocus(); warmDelay.restart();
+        reload(); view.target = 0; forceActiveFocus();
+        // Прогрев локальных миниатюр нужен только для своей вкладки: на
+        // Wallhaven карусель открывается без ffmpeg на три сотни файлов.
+        if (!view.remote) warmDelay.restart();
+        view.updateActive();
     }
 
     Keys.onEscapePressed: view.sys.closeWalls()
@@ -73,12 +87,20 @@ Item {
     function move(d) {
         if (walls.count === 0) return;
         view.userScrolled = true;
-        view.target = Math.max(0, Math.min(walls.count - 1, view.target + d));
+        var next = view.target + d;
+        // За последней карточкой случайной подборки — ещё одна порция:
+        // Right на краю подгружает новый батч, а не просто упирается.
+        if (view.remote && d > 0 && next >= walls.count) {
+            view.nextBatch();
+            return;
+        }
+        view.target = Math.max(0, Math.min(walls.count - 1, next));
     }
     function activate() {
         if (view.target < 0 || view.target >= walls.count) return;
         var w = walls.get(view.target);
         if (w.wActive) { view.sys.closeWalls(); return; }
+        if (w.wRemote) { view.applyRemote(w); return; }
         view.apply(w.wPath);
     }
 
@@ -108,26 +130,56 @@ Item {
     // список брался от старой вкладки — картинки на «живых» и наоборот.
     function reload(liveOverride) {
         var isLive = liveOverride === undefined ? view.live : liveOverride;
+        if (view.remote && !isLive) { view.loadWh(true); return; }
         var rows = ((isLive ? view.sys.liveList : view.sys.wallList) || []).slice();
         if (!isLive) rows.sort(function(a, b) {
             function priority(w) { return /^nothing/i.test(w.wName) ? 0 : 1; }
             return priority(a) - priority(b);
         });
+        // Единый набор полей для модели: карточки не пересоздаются при
+        // переключении источника, поэтому у локальных строк тоже должны быть
+        // роли Wallhaven (пустые).
+        var out = [];
+        for (var k = 0; k < rows.length; k++) {
+            var r = rows[k];
+            out.push({
+                wName: r.wName, wThumb: r.wThumb, wActive: r.wActive,
+                wOwn: r.wOwn, wPath: r.wPath,
+                wRemote: false, wId: "", wUrl: r.wPath
+            });
+        }
         var act = -1;
-        for (var i = 0; i < rows.length; i++) if (rows[i].wActive) act = i;
-        view.applyRows(rows, act);
+        for (var i = 0; i < out.length; i++) if (out[i].wActive) act = i;
+        view.applyRows(out, act);
     }
     Connections {
         target: view.sys
-        function onWallListChanged() { if (!view.live) view.reload(); }
-        function onLiveListChanged() { if (view.live)  view.reload(); }
+        function onWallListChanged() { if (!view.live && !view.remote) view.reload(); }
+        function onLiveListChanged() { if (view.live && !view.remote) view.reload(); }
     }
     onModeChanged: {
         var isLive = view.mode === "live";
+        // Wallhaven показывает только картинки: режим видео к нему не
+        // относится, а смена вкладки источника уже сама перезагрузит модель.
+        if (view.remote) {
+            if (isLive) view.mode = "still";
+            return;
+        }
         view.userScrolled = false;
         view.reload(isLive);
         view.target = 0;
         if (isLive) liveWarmDelay.restart();
+    }
+    onSourceChanged: {
+        view.userScrolled = false;
+        view.target = 0;
+        if (view.remote) {
+            view.mode = "still";
+            view.loadWh(true);
+        } else {
+            view.reload();
+            warmDelay.restart();
+        }
     }
 
     // Прогрев миниатюр для новых обоев — уже после того, как карусель
@@ -169,6 +221,154 @@ Item {
         onTriggered: pLiveWarm.running = true
     }
 
+    // ------------------------------------------------------------- Wallhaven
+    // Список и миниатюры готовит wallhaven.sh: API отдаёт случайную подборку
+    // SFW, а картинки скрипт складывает в кеш. Активные обои узнаём по пути в
+    // файле состояния — том же, что читает кроссфейд.
+    FileView {
+        id: whState
+        path: Quickshell.env("HOME") + "/.config/panacea/wallpaper"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onTextChanged: view.updateActive()
+        onLoaded: view.updateActive()
+    }
+    function updateActive() {
+        var m = /\$wallpaper\s*=\s*(.+)/.exec(whState.text() || "");
+        var id = "";
+        if (m) {
+            var mm = /\/wallhaven\/([^\/]+)\.jpg\s*$/.exec(String(m[1]).trim());
+            if (mm) id = mm[1];
+        }
+        if (id !== view.whActiveId) view.whActiveId = id;
+    }
+    function markActive() {
+        for (var i = 0; i < walls.count; i++) {
+            var w = walls.get(i);
+            var active = w.wRemote && w.wId === view.whActiveId;
+            if (active !== w.wActive) walls.setProperty(i, "wActive", active);
+        }
+    }
+    onWhActiveIdChanged: view.markActive()
+
+    Process {
+        id: pWhList
+        command: []
+        property var batch: []
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim().split("|");
+                if (p.length < 4 || p[0].length === 0) return;
+                pWhList.batch.push({
+                    wName:   "Wallhaven " + p[3],
+                    wThumb:  p[1],
+                    wActive: p[0] === view.whActiveId,
+                    wOwn:    false,
+                    wPath:   p[2],
+                    wRemote: true,
+                    wId:     p[0],
+                    wUrl:    p[2]
+                });
+            }
+        }
+        onExited: (code, status) => {
+            view.whLoading = false;
+            // Пока список грузился, могли уйти на локальную вкладку: её
+            // строки затирать нельзя.
+            if (!view.remote) { pWhList.batch = []; return; }
+            var rows = pWhList.batch;
+            pWhList.batch = [];
+            if (code !== 0 || rows.length === 0) {
+                view.whAppending = false;
+                view.whError = view.sys.tr("Wallhaven недоступен");
+                view.whReady = true;
+                if (walls.count === 0) view.applyRows([], -1);
+                return;
+            }
+            view.whError = "";
+            view.whReady = true;
+            if (view.whAppending && walls.count > 0) {
+                // Догрузка в конец: повторы между случайными страницами
+                // отбрасываем по id.
+                var seen = {};
+                for (var i = 0; i < walls.count; i++) seen[walls.get(i).wId] = true;
+                for (var j = 0; j < rows.length; j++) {
+                    if (seen[rows[j].wId]) continue;
+                    walls.append(rows[j]);
+                    seen[rows[j].wId] = true;
+                }
+            } else {
+                view.applyRows(rows, -1);
+            }
+            view.whAppending = false;
+            view.target = Math.max(0, Math.min(walls.count - 1, view.target));
+        }
+    }
+    function loadWh(reset) {
+        if (reset) {
+            view.whPage = 1;
+            view.whAppending = false;
+            view.whReady = false;
+            view.whError = "";
+        }
+        view.whLoading = true;
+        // Уже идёт загрузка — её результат и покажем; перезапуск только
+        // плодил бы гонку двух ответов API.
+        if (pWhList.running) return;
+        pWhList.batch = [];
+        pWhList.command = ["bash", view.sys.scriptDir + "/wallhaven.sh",
+                           "list", String(view.whPage)];
+        pWhList.running = true;
+    }
+    // Правый край списка: ещё одна случайная страница в конец карусели.
+    function nextBatch() {
+        if (!view.remote || view.whLoading) return;
+        view.whAppending = true;
+        view.whPage += 1;
+        view.loadWh(false);
+    }
+
+    // Полный файл скачивается отдельно от списка: только для выбранных
+    // обоев. После загрузки путь уходит в тот же themes.sh set, что и у
+    // локальных, — вместе с awww и matugen.
+    Process {
+        id: pGet
+        command: []
+        property string localPath: ""
+        stdout: SplitParser {
+            onRead: line => {
+                var s = line.trim();
+                if (s.length) pGet.localPath = s;
+            }
+        }
+        onExited: (code, status) => {
+            var path = pGet.localPath;
+            pGet.localPath = "";
+            if (code === 0 && path.length) {
+                view.runSet(path);
+            } else {
+                // Старые обои остаются на месте: скачивание не удалось.
+                view.sys.endThemeFade();
+                view.sys.wallsApplying = false;
+                view.applying = "";
+                view.sys.sayToast(view.sys.tr("Обои"),
+                                  view.sys.tr("Не удалось скачать обои"));
+            }
+        }
+    }
+    function applyRemote(w) {
+        if (view.applying.length) return;
+        view.applying = w.wId;
+        view.sys.wallsApplying = true;
+        view.sys.startThemeFade();
+        view.sys.closeWalls();
+        pGet.localPath = "";
+        pGet.command = ["bash", view.sys.scriptDir + "/wallhaven.sh",
+                        "get", w.wId, w.wUrl];
+        pGet.running = true;
+    }
+
     Process {
         id: pSet
         // Обои уже на месте: гасим кроссфейд. «applying» держим до конца —
@@ -178,6 +378,7 @@ Item {
             view.sys.endThemeFade();
             view.sys.wallsApplying = false;
             view.applying = "";
+            view.updateActive();
         }
     }
     Timer {
@@ -195,7 +396,11 @@ Item {
     Connections {
         target: view.sys
         function onWallsOpenChanged() {
-            if (view.sys.wallsOpen) { view.userScrolled = false; view.target = 0; }
+            if (view.sys.wallsOpen) {
+                view.userScrolled = false; view.target = 0;
+                // Каждое открытие — свежая случайная подборка.
+                if (view.remote) view.loadWh(true);
+            }
         }
     }
     function jumpToActive() {
@@ -213,6 +418,9 @@ Item {
         view.sys.startThemeFade();
         // Карусель убираем сразу: затемнение не должно висеть поверх смены.
         view.sys.closeWalls();
+        view.runSet(path);
+    }
+    function runSet(path) {
         pSet.command = view.live
             ? ["bash", view.sys.liveWallScript, "set", path]
             : ["sh", "-c", view.sys.scriptDir + "/themes.sh set \"$1\"", "_", path];
@@ -306,12 +514,63 @@ Item {
                 pixelSize: view.sys.fontSize + 12; bold: true
             }
         }
-        // Вкладки: картинки и видео. Карусель у них одна и та же — меняется
-        // только источник строк и скрипт, который ставит фон.
+        // Источник: случайная подборка Wallhaven или свои файлы. Главный
+        // переключатель, поэтому стоит первым; «картинки/видео» ниже
+        // остаются только для локальных обоев.
         RowLayout {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 12
             spacing: 8
+
+            Repeater {
+                model: [
+                    { s: "wallhaven", t: "Wallhaven" },
+                    { s: "local",     t: view.sys.tr("Локальные") }
+                ]
+                Rectangle {
+                    id: srcBtn
+                    required property var modelData
+                    readonly property bool picked: view.source === srcBtn.modelData.s
+
+                    Layout.preferredWidth: srcTxt.implicitWidth + 30
+                    Layout.preferredHeight: 34
+                    radius: 17
+                    color: srcBtn.picked ? "#e8e8e8" : (srcMa.containsMouse ? "#353538" : "#222224")
+                    border.color: srcBtn.picked ? "#e8e8e8" : "#39393c"
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on border.color { ColorAnimation { duration: 160 } }
+
+                    Text {
+                        id: srcTxt
+                        anchors.centerIn: parent
+                        text: srcBtn.modelData.t
+                        color: srcBtn.picked ? "#171719" : "#b8b8bb"
+                        font {
+                            family: view.sys.fontFam
+                            pixelSize: view.sys.fontSize - 3
+                            bold: srcBtn.picked
+                        }
+                        Behavior on color { ColorAnimation { duration: 160 } }
+                    }
+                    MouseArea {
+                        id: srcMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: view.source = srcBtn.modelData.s
+                    }
+                }
+            }
+        }
+
+        // Вкладки: картинки и видео. Карусель у них одна и та же — меняется
+        // только источник строк и скрипт, который ставит фон.
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: 8
+            spacing: 8
+            visible: !view.remote
 
             Repeater {
                 model: [
@@ -360,10 +619,15 @@ Item {
             Layout.topMargin: 6
             text: walls.count
                   ? (view.target + 1) + " / " + walls.count
-                  : (view.live ? view.sys.liveListReady : view.sys.wallListReady)
-                    ? (view.live ? view.sys.tr("Папка живых обоев пуста")
-                                 : view.sys.tr("Обоев не найдено"))
-                    : view.sys.tr("Читаю…")
+                  : view.remote
+                    ? view.whError.length
+                      ? view.whError
+                      : view.whReady ? view.sys.tr("Ничего не найдено")
+                                     : view.sys.tr("Читаю…")
+                    : (view.live ? view.sys.liveListReady : view.sys.wallListReady)
+                      ? (view.live ? view.sys.tr("Папка живых обоев пуста")
+                                   : view.sys.tr("Обоев не найдено"))
+                      : view.sys.tr("Читаю…")
             color: view.sys.colMuted
             font { family: view.sys.fontFam; pixelSize: view.sys.fontSize - 2 }
         }

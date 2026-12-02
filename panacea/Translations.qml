@@ -779,6 +779,9 @@ QtObject {
         "мс": "ms",
         "Сохранено": "Saved",
         "Обои": "Wallpapers",
+        "Локальные": "Local",
+        "Wallhaven недоступен": "Wallhaven is unavailable",
+        "Не удалось скачать обои": "Could not download the wallpaper",
         "Положение": "Position",
         "Переносить остров мышью": "Drag the island with the mouse",
         "Раскройте быстрые настройки и потяните за полосу над часами. У кромки остров прицепится к её центру, в пустоте — вернётся на место.":
