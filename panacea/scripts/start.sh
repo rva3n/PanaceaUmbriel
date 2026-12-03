@@ -44,4 +44,8 @@ if [ -f "$plugin" ] && [ -f "$source_file" ] && command -v g++ >/dev/null 2>&1 &
         if [ -d "$compat" ]; then export LD_LIBRARY_PATH="$compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
     fi
 fi
+# Иконки приложений: Qt без платформенной темы ищет только hicolor, и
+# подробные иконки вроде Ghostty в 12 px читаются грязно. GTK-тема даёт
+# Papirus-Dark из gsettings; чужой выбор не перекрываем.
+export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-gtk3}"
 exec qs -p "$conf"

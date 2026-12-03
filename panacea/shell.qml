@@ -6436,15 +6436,15 @@ PanelWindow {
             readonly property real armGap: 22
 
             // Место под столы: пять слотов по десять пикселей, просветы между
-            // ними и надбавка на текущий стол — он растекается в полосу и
-            // шире пустого слота. Занятые столы рисуются иконками и могут
-            // оказаться шире резерва — это нормально: резерв держит минимум,
-            // чтобы остров не прыгал, пока столы пустые.
+            // ними и надбавка на текущий стол — рамка вокруг него на четыре
+            // пикселя шире пустого слота. Занятые столы рисуются иконками и
+            // могут оказаться шире резерва — это нормально: резерв держит
+            // минимум, чтобы остров не прыгал, пока столы пустые.
             readonly property int wsSlots: 5
             readonly property real wsReserve:
                 nothingCapsule.wsSlots * 10
                 + (nothingCapsule.wsSlots - 1) * nLeft.spacing
-                + (17 - 10)
+                + (14 - 10)
             // Обе группы получают ширину по большей из них: без этого часы
             // считались бы центром пустого места, а не острова.
             readonly property real arm:
@@ -6512,12 +6512,12 @@ PanelWindow {
                         readonly property bool occupied: apps.length > 0
                         readonly property int chipCount: Math.min(3, apps.length)
                         readonly property real chipsW:
-                            chipCount * 14 + Math.max(0, chipCount - 1) * 2
+                            14 + (chipCount - 1) * 10
 
                         // Ширину держим своим свойством: Behavior не вешается
                         // на присоединённые Layout.*, а смена точки на иконки
                         // без анимации — просто подмена картинки.
-                        property real len: occupied ? chipsW : (here ? 17 : 10)
+                        property real len: occupied ? chipsW + (here ? 4 : 0) : (here ? 14 : 10)
 
                         // Анимация включается после того, как точка встала на
                         // место. Иначе появление нового стола проигрывается
@@ -6535,40 +6535,31 @@ PanelWindow {
                             NumberAnimation { duration: root.animMs; easing.type: Easing.OutCubic }
                         }
 
-                        // Пустой неактивный стол — точка восемь пикселей.
+                        // Пустой стол — точка восемь пикселей; активный пустой
+                        // остаётся точкой, но вокруг него рисуется кольцо.
                         Rectangle {
                             anchors.centerIn: parent
-                            visible: !wsDot.occupied && !wsDot.here
+                            visible: !wsDot.occupied
                             width: 8
                             height: 8
                             radius: 4
                             color: root.colFg
-                            opacity: wsMa.containsMouse ? 0.7 : 0.35
+                            opacity: wsDot.here ? 1 : (wsMa.containsMouse ? 0.7 : 0.35)
                             Behavior on opacity {
                                 enabled: wsDot.settled
                                 NumberAnimation { duration: root.animFast }
                             }
                         }
 
-                        // Текущий пустой — полоса, как и раньше.
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: !wsDot.occupied && wsDot.here
-                            width: 17
-                            height: 8
-                            radius: 4
-                            color: root.colFg
-                        }
-
-                        // Занятый стол — иконки приложений. Под ними
-                        // подчёркивание текущего стола: белая полоска поверх
-                        // ряда, а не вместо него.
-                        Row {
+                        // Занятый стол — иконки приложений. Они заходят друг
+                        // на друга на четыре пикселя: ряд из трёх иконок
+                        // остаётся компактным, а первая лежит поверх соседних.
+                        Item {
                             id: wsChips
-                            anchors.left: parent.left
-                            anchors.top: parent.top
+                            width: wsDot.chipsW
+                            height: 14
+                            anchors.centerIn: parent
                             visible: wsDot.occupied
-                            spacing: 2
 
                             Repeater {
                                 model: wsDot.apps.slice(0, 3)
@@ -6576,6 +6567,9 @@ PanelWindow {
                                 Rectangle {
                                     id: wsChip
                                     required property string modelData
+                                    required property int index
+                                    x: index * 10
+                                    z: 100 - index
                                     width: 14
                                     height: 14
                                     radius: 7
@@ -6601,15 +6595,19 @@ PanelWindow {
                             }
                         }
 
+                        // Текущий стол обводится кольцом: полоска под иконками
+                        // читалась как часть ряда, а кольцо охватывает и
+                        // занятый стол, и пустую точку.
                         Rectangle {
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.topMargin: 14
-                            visible: wsDot.occupied && wsDot.here
-                            width: wsChips.implicitWidth
-                            height: 2
-                            radius: 1
-                            color: root.colOn
+                            anchors.centerIn: parent
+                            width: wsDot.occupied ? wsDot.chipsW + 4 : 14
+                            height: wsDot.occupied ? 18 : 14
+                            radius: height / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: root.colOn
+                            visible: wsDot.here
+                            z: 200
                         }
 
                         MouseArea {
